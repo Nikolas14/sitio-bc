@@ -37,6 +37,7 @@ export default function CobrancaDetalhadaPage() {
     const ok = await registrarPagamento();
     if (ok) toast.success('Pagamento registrado!');
     else toast.error('Não foi possível registrar o pagamento.');
+    return ok;
   };
 
   if (error || !trans) {

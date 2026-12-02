@@ -12,8 +12,11 @@ import SideFooter from '@/components/SideFooter/SideFooter';
 import CobrancaTable from './components/CobrancaTable/CobrancaTable';
 import { STATUS_COBRANCA } from '@/types';
 import { PageLayout, Sidebar, Main, PageState } from '@/components/PageLayout/PageLayout';
+import { getBalance } from '@/utils/cobranca';
 
 const STATUS_LIST = STATUS_COBRANCA;
+
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function ListaCobrancasPage() {
   const { transactions, loading, error, refresh } = useCobrancas();
@@ -50,6 +53,15 @@ export default function ListaCobrancasPage() {
     [transactions]
   );
 
+  // Soma do que ainda falta entrar no caixa. Usa todas as cobranças (não só as filtradas) e ignora as concluídas.
+  const openBalance = useMemo(() => {
+    const abertas = transactions.filter(t => t.status !== 'CONCLUIDO');
+    return {
+      total: abertas.reduce((soma, t) => soma + getBalance(t), 0),
+      count: abertas.filter(t => getBalance(t) > 0).length,
+    };
+  }, [transactions]);
+
   return (
     <PageLayout>
 
@@ -61,6 +73,14 @@ export default function ListaCobrancasPage() {
           setValor={setSearchTerm}
           placeholder="Nome ou Cupom..."
         />
+
+        <div className={styles.saldoCard}>
+          <span className={styles.saldoLabel}>A receber (em aberto)</span>
+          <span className={styles.saldoValue}>{loading ? '—' : brl.format(openBalance.total)}</span>
+          <span className={styles.saldoHint}>
+            {loading ? 'Carregando...' : `${openBalance.count} ${openBalance.count === 1 ? 'cobrança' : 'cobranças'} com saldo`}
+          </span>
+        </div>
 
         <StatusFilter
           label="Filtrar Status"

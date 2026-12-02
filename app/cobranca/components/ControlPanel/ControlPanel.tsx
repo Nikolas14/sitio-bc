@@ -25,7 +25,7 @@ interface ControlPanelProps {
     isEditable: boolean;
     onUpdateStatus: (status: ITransaction['status']) => void;
     onGerarImagem: () => void;
-    onRegistrarPagamento: () => void;
+    onRegistrarPagamento: () => Promise<boolean>;
     setNewPayment: (val: number) => void;
     loading: boolean;
     financial: FinancialSummary;
@@ -68,9 +68,17 @@ export const ControlPanel = ({
     onUpdateStatus, onGerarImagem, onRegistrarPagamento, setNewPayment, loading, financial
 }: ControlPanelProps) => {
 
+    const [valorRecebido, setValorRecebido] = useState('');
+
     const handleTaxShortcut = () => {
         const calculatedTax = Number(trans.total_price) * 0.10;
         setTax(calculatedTax);
+    };
+
+    // Limpa o campo só quando o pagamento foi salvo; se falhar, o valor digitado fica para tentar de novo
+    const handleRegistrarPagamento = async () => {
+        const ok = await onRegistrarPagamento();
+        if (ok) setValorRecebido('');
     };
 
     return (
@@ -164,9 +172,13 @@ export const ControlPanel = ({
                             type="number"
                             className={styles.field}
                             placeholder="Valor R$"
-                            onChange={e => setNewPayment(Number(e.target.value))}
+                            value={valorRecebido}
+                            onChange={e => {
+                                setValorRecebido(e.target.value);
+                                setNewPayment(Number(e.target.value));
+                            }}
                         />
-                        <button className={styles.btnConfirm} onClick={onRegistrarPagamento} disabled={loading}>
+                        <button className={styles.btnConfirm} onClick={handleRegistrarPagamento} disabled={loading}>
                             Confirmar
                         </button>
                     </div>

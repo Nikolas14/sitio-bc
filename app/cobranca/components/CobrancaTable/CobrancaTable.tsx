@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import styles from './CobrancaTable.module.css';
 import { ITransaction } from '@/types';
 import { usePersistedState } from '@/hooks/usePersistedState';
+import { getNetTotal, getBalance } from '@/utils/cobranca';
 
 interface CobrancaTableProps {
   transactions: ITransaction[];
@@ -16,15 +17,6 @@ const PAGE_SIZES = [25, 50, 100];
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 type SortKey = keyof ITransaction | 'net_total' | 'balance';
-
-// Mesma fórmula do resumo da cobrança: (bruto - desconto) + frete + imposto.
-const getNetTotal = (t: ITransaction) => {
-  const gross = Number(t.total_price || 0);
-  return gross - gross * ((t.discount_percent || 0) / 100) + (t.shipping_cost ?? 0) + (t.tax_amount ?? 0);
-};
-
-// Quanto falta receber: líquido - pago (nunca negativo).
-const getBalance = (t: ITransaction) => Math.max(0, getNetTotal(t) - Number(t.paid_amount || 0));
 
 const getSortValue = (t: ITransaction, key: SortKey) =>
   key === 'net_total' ? getNetTotal(t) : key === 'balance' ? getBalance(t) : t[key];
