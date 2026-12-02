@@ -13,8 +13,8 @@ import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { employeeGroupText } from '@/utils/employeeGroups';
 import styles from '../funcionarios.module.css';
 
-// Cada página impressa tem 30 linhas; as que faltam ficam em branco.
-const PRINT_ROWS_PER_PAGE = 30;
+// Cada página impressa tem 26 linhas: é o que cabe numa A4 com o cabeçalho. Com 30, a tabela transborda e gera páginas em branco.
+const PRINT_ROWS_PER_PAGE = 26;
 
 // P = presente, F = falta. Presença sem lançamento conta como presente (quem está na lista).
 const marcaDoAbate = (presente: boolean | null) => (presente === false ? 'F' : 'P');
@@ -143,7 +143,7 @@ export default function FrequenciaFuncionarios() {
         ];
     };
 
-    // Cada página impressa tem 30 linhas; as que faltam ficam em branco.
+    // Cada página impressa tem 26 linhas; as que faltam ficam em branco.
     const printPages = Array.from(
         { length: Math.max(1, Math.ceil(printLinhas.length / PRINT_ROWS_PER_PAGE)) },
         (_, pageIndex) => Array.from(
