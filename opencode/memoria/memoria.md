@@ -4,14 +4,17 @@
 > Recriado do zero em **06/10/2026**. Contexto completo em `opencode/contexto/AGENTS.md`.
 > NUNCA colar segredos (URLs, chaves, senhas) aqui — só nomes de variáveis.
 
-## Estado do projeto — verificado em 06/10/2026
+## Estado do projeto — verificado em 02/12/2026
 
-- `npm run lint` → **0 erros / 0 warnings**.
 - `npx tsc --noEmit` → **limpo** (exit 0).
-- 16 páginas (`page.tsx`) + 1 API route (`POST /api/admin/verify`) + layout raiz.
+- `npm run lint` → **1 erro pré-existente** em `app/cobranca/components/ControlPanel/ControlPanel.tsx`
+  (`NumberField`: `setDraft` dentro de `useEffect`). Já estava no `master`; corrigir antes do próximo PR.
+- 24 páginas (`page.tsx`, incluindo o dashboard) + 1 API route (`POST /api/admin/verify`) + layout raiz.
 - Toda página tem `page.module.css`. Não há `loading.tsx` / `error.tsx` / `not-found.tsx`.
-- Sem framework de testes configurado.
+- Sem framework de testes configurado. Os cálculos e a paginação da impressão foram conferidos
+  com scripts e PDFs de teste (Edge headless), não com testes automatizados.
 - Branch `master`, remoto `https://github.com/Nikolas14/sitio-bc.git`.
+- Branch em aberto: `feat/cobranca-aeroportos-impressao` (3 commits, push feito, PR ainda não aberto).
 
 ## Arquitetura (forte — não mexer)
 
@@ -40,6 +43,7 @@
    (URL, anon key, `ADMIN_USER`, `ADMIN_PASSWORD`) e cita um `proxy.ts` que **não existe**.
    Mesmo estando no `.gitignore`, deve ser reescrito só com nomes/placeholders e
    alinhado ao README (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ADMIN_PASSWORD`).
+   Verificado em 02/12/2026: continua com valores reais (2 linhas com URL/JWT).
 
 ### MÉDIA prioridade
 
@@ -112,18 +116,47 @@
 
 ## Checklist para a próxima sessão
 
+- [ ] Abrir o PR de `feat/cobranca-aeroportos-impressao` (`gh` precisa de login, ou usar o link de criação do GitHub)
+- [ ] Corrigir o erro de lint em `ControlPanel.tsx` (`NumberField`) antes do PR
+- [ ] Teste manual no navegador: soma em aberto, campo de valor recebido, taxa automática, cadastro de aeroportos, dropdown do cliente, configurações e impressão da folha
+- [ ] Confirmar com o dono: taxa de VAL DE CAES (hoje R$ 0,01/kg), código e taxa de CATARATAS (IGU), destino de CARRETINHA (cliente de Belém) e se RACHEL ORTIZ volta para CATARATAS (IGU), pois hoje está em SANTOS DUMONT
 - [ ] Revisar fluxo de entrada/saída de estoque (`opencode/fluxos/estoque.md`) com o dono
-- [ ] **Rodar `supabase/operations_unit_price.sql` no Supabase** (coluna `unit_price` + backfill)
-- [ ] Confirmar credenciais do Supabase no `.env.local`
 - [ ] Reescrever `.env.example` com placeholders (sem valores reais)
+- [ ] Ativar RLS em `ESTOQUE_product_details` com políticas (a lista de preço depende dela)
 - [ ] Mapear tabelas e criar RPCs transacionais de venda/entrada/cobrança
-- [ ] Ativar RLS nas tabelas `ESTOQUE_*`
+- [ ] Ativar RLS nas demais tabelas `ESTOQUE_*`, com políticas
 - [ ] Unificar tipos duplicados em `types/index.tsx`
 - [ ] Avaliar unificação de hooks duplicados
 - [ ] Rodar `npm run lint` + `npx tsc --noEmit` após cada bloco
 - [ ] Commitar em blocos lógicos com conventional commits (só quando o dono pedir)
 
+## Padrão para atualizar esta documentação
+
+Ao fechar uma entrega (feature ou correção), atualizar nesta ordem:
+
+1. **Migração**: arquivo `supabase/<nome>.sql`, idempotente (`create ... if not exists`, `on conflict do nothing`). Aplicar no projeto `estoque-sitio` e confirmar com uma consulta. Anotar aqui o que foi aplicado.
+2. **README.md**: a seção do módulo afetado; tabela de banco se houve tabela nova; lista de telas que pedem senha, se mudou.
+3. **opencode/contexto/AGENTS.md**: rotas, tabelas, status e regras novas.
+4. **docs/<funcionalidade>-progresso.md**: quando a funcionalidade tiver branch própria (commits, o que existe, pendências).
+5. **Esta memória**: nova entrada em "Sessões" (data `DD/MM/AAAA`, o que mudou, arquivos, migrações, decisões do dono, pendências). Atualizar "Estado do projeto" e o checklist.
+6. **Verificações**: `npx tsc --noEmit` e `npm run lint`. Registrar erros pré-existentes e testes manuais que ficaram pendentes.
+7. **Git**: branch `feat/` ou `fix/` com descrição curta, PR para `master`, commit só quando o dono pedir. Nunca colar segredos.
+
 ## Sessões
+
+### 02/12/2026 — Aeroportos, saldo em aberto, impressão e documentação
+
+- **Cobrança:** total "A receber (em aberto)" na barra lateral. Soma o saldo de todas as cobranças não concluídas, sem depender dos filtros. O campo "Valor R$" zera só depois de um pagamento salvo com sucesso.
+- **Cadastro de aeroportos** (`/cadastro/aeroporto`, a partir de Configurações › Cadastros): tabela `ESTOQUE_aeroporto` com `nome` no padrão `NOME (CÓDIGO)` (check no banco), `taxa_kg` e contagem de clientes. Excluir é bloqueado com cliente vinculado. Renomear atualiza os clientes que usavam o nome antigo.
+- **Cliente:** o aeroporto vira dropdown com o cadastro. Valor antigo fora do cadastro aparece como "(fora do cadastro)" para ser corrigido.
+- **Cobrança:** enquanto está PENDENTE, a taxa por kg vem do cadastro do aeroporto do cliente, e continua editável. A busca é pelo nome exato.
+- **Migração aplicada** no `estoque-sitio`: `supabase/aeroportos.sql` (cria a tabela, cadastra GUARULHOS (GRU) a R$ 4,43 e remove a chave `taxas_aeroporto` de `ESTOQUE_configuracao`). Uma versão anterior, com a taxa dentro da configuração, foi desfeita antes de ir para o `master`.
+- **Dados de clientes corrigidos** (só dados, sem migração): GUARULHOS (SP) → GUARULHOS (GRU), 8 clientes; CONGONHAS/SP → CONGONHAS (CGH); LUIZ EDUARDO MAGALHAES (SSA) → EDUARDO MAGALHAES (SSA), sem acento, seguindo o cadastro; EDUARDO GOMES (IOS) → JORGE AMADO (IOS), que é Ilhéus; GYN → SANTA GENOVEVA (GYN). Todas por decisão do dono.
+- **Taxas por aeroporto** cadastradas pelo dono. Conferir na tela, porque mudam.
+- **Impressão:** a folha de pagamento (`/funcionarios/frequencia`) e a lista de chamada passaram de 30 para 26 linhas por página. Com 30, cada seção transbordava a A4 e gerava páginas em branco. Teste em PDF (Edge): 31, 45 e 61 funcionários geram 2, 2 e 3 páginas.
+- **Git:** branch `feat/cobranca-aeroportos-impressao` com `0172f97` (saldo e valor recebido), `a8b245d` (paginação) e `2cd240e` (aeroportos). Push feito. PR pendente: `gh` estava sem login.
+- **Documentação:** README reescrito com todos os módulos, tabelas e senhas. `AGENTS.md` atualizado com rotas e tabelas. Este registro e o padrão de atualização foram criados. `docs/funcionarios-progresso.md`: 26 linhas.
+- Verificado: `tsc` limpo. `lint` com 1 erro pré-existente. Teste manual no navegador: pendente.
 
 ### 14/10/2026 — Conferência de estoque (`/estoque/conferencia`)
 
