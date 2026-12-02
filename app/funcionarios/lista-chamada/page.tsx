@@ -16,7 +16,8 @@ import styles from '../funcionarios.module.css';
 const NO_KINDS: AbateKinds = { frango: false, boi: false };
 
 type PrintKind = 'todos' | AbateKind;
-const PRINT_ROWS_PER_PAGE = 30;
+// 26 linhas cabem numa A4 com o cabeçalho; com 30 a tabela transborda e gera páginas em branco.
+const PRINT_ROWS_PER_PAGE = 26;
 const PRINT_TITLES: Record<PrintKind, string> = {
     todos: 'Todos os abates',
     frango: 'Dia do frango',
@@ -120,7 +121,7 @@ export default function ListaChamadaFuncionarios() {
         return kind === 'todos' || list.kindsOf(employee.id)[kind];
     });
 
-    // Cada página impressa tem 30 linhas; as que faltam ficam em branco.
+    // Cada página impressa tem 26 linhas; as que faltam ficam em branco.
     const printActive: PrintKind = printKind ?? 'todos';
     const printPages = Array.from(
         { length: Math.max(1, Math.ceil(printRows.length / PRINT_ROWS_PER_PAGE)) },
