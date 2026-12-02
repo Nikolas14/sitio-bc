@@ -5,6 +5,7 @@ import HeaderInput from '@/components/HeaderInput/HeaderInput';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
 import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
 import { useCustomerManager } from '@/hooks/useCustomerManager';
+import { useAeroportos } from '@/hooks/useAeroportos';
 import { useToast } from '@/components/Toast/Toast';
 import styles from './page.module.css';
 
@@ -24,7 +25,14 @@ const fields = [
 
 export default function GerenciadorClientes() {
     const manager = useCustomerManager();
+    const { aeroportos, loading: carregandoAeroportos } = useAeroportos();
     const toast = useToast();
+    // Cliente antigo com aeroporto digitado livremente: aparece no dropdown para ser corrigido, sem sumir.
+    const aeroportoForaDoCadastro = !carregandoAeroportos
+        && manager.formData.airport
+        && !aeroportos.some((aeroporto) => aeroporto.nome === manager.formData.airport)
+        ? manager.formData.airport
+        : null;
     const [password, setPassword] = useState('');
     const [showModal, setShowModal] = useState(false);
     const [pendingAction, setPendingAction] = useState<'save' | 'delete' | null>(null);
@@ -122,14 +130,32 @@ export default function GerenciadorClientes() {
                             {fields.map(([key, label, placeholder]) => (
                                 <div key={key} className={key === 'address' || key === 'alternative_pickup_person' ? styles.full : ''}>
                                     <label className={styles.label} htmlFor={key}>{label}</label>
-                                    <input
-                                        id={key}
-                                        className={styles.input}
-                                        value={manager.formData[key]}
-                                        onChange={(event) => manager.setFormData({ ...manager.formData, [key]: event.target.value })}
-                                        placeholder={placeholder}
-                                        required={key === 'name'}
-                                    />
+                                    {key === 'airport' ? (
+                                        <select
+                                            id="airport"
+                                            className={styles.input}
+                                            value={manager.formData.airport}
+                                            onChange={(event) => manager.setFormData({ ...manager.formData, airport: event.target.value })}
+                                            disabled={carregandoAeroportos}
+                                        >
+                                            <option value="">{carregandoAeroportos ? 'Carregando aeroportos...' : 'Escolha o aeroporto'}</option>
+                                            {aeroportos.map((aeroporto) => (
+                                                <option key={aeroporto.id} value={aeroporto.nome}>{aeroporto.nome}</option>
+                                            ))}
+                                            {aeroportoForaDoCadastro && (
+                                                <option value={aeroportoForaDoCadastro}>{aeroportoForaDoCadastro} (fora do cadastro)</option>
+                                            )}
+                                        </select>
+                                    ) : (
+                                        <input
+                                            id={key}
+                                            className={styles.input}
+                                            value={manager.formData[key]}
+                                            onChange={(event) => manager.setFormData({ ...manager.formData, [key]: event.target.value })}
+                                            placeholder={placeholder}
+                                            required={key === 'name'}
+                                        />
+                                    )}
                                 </div>
                             ))}
                             <div>

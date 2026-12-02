@@ -6,12 +6,16 @@ import * as htmlToImage from 'html-to-image';
 import { ITransaction } from '@/types';
 import { useCobranca } from './useCobranca';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
+import { useAeroportos } from '@/hooks/useAeroportos';
+import { taxaDoAeroporto } from '@/utils/aeroportos';
 
 export function useCobrancaManager(id: string) {
   // Hook de busca de dados (Master-Detail)
   const { trans, items, loading, error, refresh } = useCobranca(id);
   const { config } = useConfiguracoes();
+  const { aeroportos } = useAeroportos();
   const acrescimoFreteKg = config?.acrescimoFreteKg;
+  const taxaAeroporto = taxaDoAeroporto(aeroportos, trans?.ESTOQUE_customer?.airport);
 
   const [shipping, setShipping] = useState(0);
   const [latamKg, setLatamKg] = useState(0);
@@ -28,6 +32,11 @@ export function useCobrancaManager(id: string) {
       setTax(Number(trans.tax_amount) || 0);
     }
   }, [trans]);
+
+  // Enquanto a cobrança está pendente, a taxa por kg vem do cadastro do aeroporto do cliente. Trocar o valor à mão continua possível.
+  useEffect(() => {
+    if (trans?.status === 'PENDENTE' && taxaAeroporto !== null) setShippingRate(taxaAeroporto);
+  }, [trans?.id, trans?.status, taxaAeroporto]);
 
   useEffect(() => {
     // Só calcula depois que a configuração carregou; senão o frete sairia sem o acréscimo.

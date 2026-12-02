@@ -23,6 +23,7 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 const CADASTROS: { href: string; rotulo: string }[] = [
     { href: '/cadastro/produto', rotulo: 'Produtos' },
     { href: '/cadastro/cliente', rotulo: 'Clientes' },
+    { href: '/cadastro/aeroporto', rotulo: 'Aeroportos' },
     { href: '/cadastro/funcionarios', rotulo: 'Funcionários' },
 ];
 
