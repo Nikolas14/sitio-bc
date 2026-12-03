@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react';
 import HeaderInput from '@/components/HeaderInput/HeaderInput';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
+import ModalConfirmacao from '@/components/ModalConfirmacao/ModalConfirmacao';
 import { useBoletoManager, formVazio, type BoletoFormData } from '@/hooks/useBoletoManager';
+import { useUsuario } from '@/hooks/useUsuario';
 import { useToast } from '@/components/Toast/Toast';
 import SearchSelect, { normalize } from '@/components/SearchSelect/SearchSelect';
 import { hojeLocal, statusBoleto, type FiltroStatus, type StatusBoleto } from '@/utils/boletos';
@@ -69,9 +70,8 @@ export default function ContasPagar() {
     const diasVenceEmBreve = config?.diasVenceEmBreve ?? 0;
     const toast = useToast();
     const [novo, setNovo] = useState<BoletoFormData>(formVazio);
-    const [password, setPassword] = useState('');
-    const [showModal, setShowModal] = useState(false);
-    const [pendingAction, setPendingAction] = useState<'save' | 'delete' | null>(null);
+    const { podeExcluir } = useUsuario();
+    const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
     // Ficha só para leitura até apertar "Editar".
     const [editing, setEditing] = useState(false);
     const [pagando, setPagando] = useState(false);
@@ -116,53 +116,28 @@ export default function ContasPagar() {
         }
     };
 
-    // Alterar um boleto existente pede senha.
-    const requestSave = (e: React.FormEvent) => {
+    // Alterar um boleto existente exige permissão de excluir/editar.
+    const requestSave = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!editing) return;
-        setPendingAction('save');
-        setShowModal(true);
-    };
-
-    const requestDelete = () => {
-        setPendingAction('delete');
-        setShowModal(true);
-    };
-
-    const cancelModal = () => {
-        setShowModal(false);
-        setPassword('');
-        setPendingAction(null);
-    };
-
-    const confirmModal = async () => {
-        const { verifyAdminPassword } = await import('@/utils/adminAuth');
-        const ok = await verifyAdminPassword(password);
-        if (!ok) {
-            toast.error('Senha de administrador incorreta!');
-            return;
+        if (!editing || !podeExcluir) return;
+        const saveError = await manager.saveBoleto();
+        if (saveError === null) {
+            setEditing(false);
+            toast.success('Boleto salvo com sucesso!');
+        } else {
+            toast.error(`Erro ao salvar boleto: ${saveError}`);
         }
-        setShowModal(false);
-        setPassword('');
+    };
 
-        if (pendingAction === 'save') {
-            const saveError = await manager.saveBoleto();
-            if (saveError === null) {
-                setEditing(false);
-                toast.success('Boleto salvo com sucesso!');
-            } else {
-                toast.error(`Erro ao salvar boleto: ${saveError}`);
-            }
-        } else if (pendingAction === 'delete') {
-            const deleteError = await manager.deleteBoleto();
-            if (deleteError === null) {
-                setEditing(false);
-                toast.success('Boleto excluído.');
-            } else {
-                toast.error(`Erro ao excluir boleto: ${deleteError}`);
-            }
+    const confirmDelete = async () => {
+        setConfirmandoExclusao(false);
+        const deleteError = await manager.deleteBoleto();
+        if (deleteError === null) {
+            setEditing(false);
+            toast.success('Boleto excluído.');
+        } else {
+            toast.error(`Erro ao excluir boleto: ${deleteError}`);
         }
-        setPendingAction(null);
     };
 
     // Marcar e desfazer pagamento não pedem senha de administrador (decisão do plano).
@@ -359,7 +334,7 @@ export default function ContasPagar() {
                                 <p>{editing ? 'Altere os dados e salve.' : 'Somente leitura. Clique em Editar para alterar.'}</p>
                             </div>
                             <div className={styles.headerActions}>
-                                {!editing && (
+                                {!editing && podeExcluir && (
                                     <button type="button" className={styles.btnSave} onClick={() => setEditing(true)} disabled={manager.loading}>Editar</button>
                                 )}
                                 <button type="button" className={styles.closeButton} onClick={fecharFicha} aria-label="Fechar">×</button>
@@ -465,7 +440,7 @@ export default function ContasPagar() {
 
                         {editing ? (
                             <div className={styles.formActions}>
-                                <button type="button" className={styles.btnDelete} onClick={requestDelete} disabled={manager.loading}>Excluir boleto</button>
+                                <button type="button" className={styles.btnDelete} onClick={() => setConfirmandoExclusao(true)} disabled={manager.loading}>Excluir boleto</button>
                                 <div className={styles.rightActions}>
                                     <button type="button" className={styles.btnCancel} onClick={cancelEdit}>Cancelar</button>
                                     <button type="submit" className={styles.btnSave} disabled={manager.loading}>{manager.loading ? 'Salvando...' : 'Salvar boleto'}</button>
@@ -473,7 +448,7 @@ export default function ContasPagar() {
                             </div>
                         ) : (
                             <div className={styles.formActions}>
-                                <button type="button" className={styles.btnDelete} onClick={requestDelete} disabled={manager.loading}>Excluir boleto</button>
+                                {podeExcluir && <button type="button" className={styles.btnDelete} onClick={() => setConfirmandoExclusao(true)} disabled={manager.loading}>Excluir boleto</button>}
                                 <div className={styles.rightActions}>
                                     <button type="button" className={styles.btnCancel} onClick={fecharFicha}>Fechar</button>
                                 </div>
@@ -483,15 +458,14 @@ export default function ContasPagar() {
                 </div>
             )}
 
-            {showModal && (
-                <AdminPasswordModal
-                    password={password}
-                    setPassword={setPassword}
-                    subtitle={pendingAction === 'save' ? 'Confirme a senha para salvar o boleto' : 'Confirme a senha para realizar esta exclusão'}
-                    onConfirm={confirmModal}
-                    onCancel={cancelModal}
-                />
-            )}
+            <ModalConfirmacao
+                isOpen={confirmandoExclusao}
+                onClose={() => setConfirmandoExclusao(false)}
+                onConfirm={confirmDelete}
+                titulo="Tem certeza?"
+                mensagem="O boleto será excluído. Essa ação não pode ser desfeita."
+                loading={manager.loading}
+            />
         </PageLayout>
     );
 }

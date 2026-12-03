@@ -9,9 +9,8 @@ export function useProjectionsManager() {
   const [loading, setLoading] = useState(true);
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
   
-  // Estados do Modal e Segurança
+  // Modal de confirmação da exclusão
   const [showModal, setShowModal] = useState(false);
-  const [password, setPassword] = useState('');
 
   const fetchProjections = useCallback(async () => {
     setLoading(true);
@@ -52,15 +51,8 @@ export function useProjectionsManager() {
 
   const [error, setError] = useState<string | null>(null);
 
-  // Lógica de exclusão
+  // Lógica de exclusão (quem chama já confirmou com o modal e checou a permissão)
   const handleDelete = async () => {
-    const { verifyAdminPassword } = await import('@/utils/adminAuth');
-    const ok = await verifyAdminPassword(password);
-    if (!ok) {
-      setError('Senha incorreta!');
-      return false;
-    }
-
     const { error } = await supabase
       .from('ESTOQUE_projection')
       .delete()
@@ -69,7 +61,6 @@ export function useProjectionsManager() {
     if (!error) {
       setError(null);
       setShowModal(false);
-      setPassword('');
       setSelectedRef(null);
       await fetchProjections();
       return true;
@@ -88,8 +79,6 @@ export function useProjectionsManager() {
     activeItems,
     showModal,
     setShowModal,
-    password,
-    setPassword,
     handleDelete,
     refresh: fetchProjections
   };

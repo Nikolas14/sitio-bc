@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import styles from './page.module.css';
 import HeaderInput from '@/components/HeaderInput/HeaderInput';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
 import { useProductManager } from '@/hooks/useProductManager';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
 import { useToast } from '@/components/Toast/Toast';
@@ -12,16 +11,11 @@ export default function GerenciadorProdutos() {
     const router = useRouter();
     const toast = useToast();
     const {
-        isAdmin, adminPassword, setAdminPassword, handleAdminConfirm,
+        podeExcluir,
         loading, error, searchTerm, setSearchTerm, filteredProducts,
         selectedId, setSelectedId, formData, setFormData,
         handleSelect, handleSave, handleDelete
     } = useProductManager();
-
-    const onConfirmPassword = async () => {
-        const ok = await handleAdminConfirm();
-        if (!ok) toast.error('Senha incorreta!');
-    };
 
     const onSave = async (e: React.FormEvent) => {
         const ok = await handleSave(e);
@@ -35,14 +29,12 @@ export default function GerenciadorProdutos() {
         else toast.error(`Erro ao excluir: ${error ?? 'produto pode estar vinculado a movimentações.'}`);
     };
 
-    if (!isAdmin) {
+    if (!podeExcluir) {
         return (
-            <AdminPasswordModal
-                password={adminPassword}
-                setPassword={setAdminPassword}
-                onConfirm={onConfirmPassword}
-                onCancel={() => router.back()}
-            />
+            <div className={styles.emptyState}>
+                <p>Seu usuário não pode cadastrar nem editar produtos. Fale com o administrador.</p>
+                <button type="button" className={styles.btnCancel} onClick={() => router.back()}>Voltar</button>
+            </div>
         );
     }
 

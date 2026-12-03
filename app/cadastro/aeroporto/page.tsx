@@ -3,10 +3,10 @@
 import { useMemo, useState } from 'react';
 import HeaderInput from '@/components/HeaderInput/HeaderInput';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
+import ModalConfirmacao from '@/components/ModalConfirmacao/ModalConfirmacao';
 import { useToast } from '@/components/Toast/Toast';
-import { useAeroportos, type DadosAeroporto } from '@/hooks/useAeroportos';
-import { verifyAdminPassword } from '@/utils/adminAuth';
+import { useAeroportos } from '@/hooks/useAeroportos';
+import { useUsuario } from '@/hooks/useUsuario';
 import { montarNomeAeroporto, separarNomeAeroporto, type Aeroporto } from '@/utils/aeroportos';
 import { formatReais, parseValor } from '@/utils/diarias';
 import styles from './page.module.css';
@@ -31,11 +31,9 @@ export default function CadastroAeroportos() {
     const [selectedId, setSelectedId] = useState<string | 'new' | null>(null);
     const [nomeAnterior, setNomeAnterior] = useState<string | null>(null);
     const [rascunho, setRascunho] = useState<Rascunho>(RASCUNHO_VAZIO);
-    const [pendente, setPendente] = useState<DadosAeroporto | null>(null);
-    const [pendingAction, setPendingAction] = useState<'save' | 'delete' | null>(null);
-    const [password, setPassword] = useState('');
-    const [showModal, setShowModal] = useState(false);
+    const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
     const [salvando, setSalvando] = useState(false);
+    const { podeExcluir } = useUsuario();
 
     const filtrados = useMemo(() => {
         const termo = searchTerm.trim().toLowerCase();
@@ -57,9 +55,9 @@ export default function CadastroAeroportos() {
 
     const atualizar = (campo: Partial<Rascunho>) => setRascunho((atual) => ({ ...atual, ...campo }));
 
-    // Valida antes de pedir a senha, para não incomodar o admin com um cadastro que seria recusado.
-    const requestSave = (event: React.FormEvent) => {
+    const requestSave = async (event: React.FormEvent) => {
         event.preventDefault();
+        if (!podeExcluir) return;
         const nome = rascunho.nome.trim();
         const codigo = rascunho.codigo.trim();
         if (!nome) {
@@ -75,53 +73,29 @@ export default function CadastroAeroportos() {
             toast.error('Taxa por kg inválida.');
             return;
         }
-        setPendente({ nome: montarNomeAeroporto(nome, codigo), taxa });
-        setPendingAction('save');
-        setShowModal(true);
-    };
-
-    const requestDelete = () => {
-        setPendingAction('delete');
-        setShowModal(true);
-    };
-
-    const cancelModal = () => {
-        setShowModal(false);
-        setPassword('');
-        setPendingAction(null);
-    };
-
-    const confirmModal = async () => {
-        const ok = await verifyAdminPassword(password);
-        if (!ok) {
-            toast.error('Senha de administrador incorreta!');
-            return;
+        setSalvando(true);
+        const erro = await salvar({ nome: montarNomeAeroporto(nome, codigo), taxa }, selectedId === 'new' ? null : selectedId, nomeAnterior);
+        setSalvando(false);
+        if (erro === null) {
+            toast.success('Aeroporto salvo com sucesso!');
+            setSelectedId(null);
+        } else {
+            toast.error(`Erro ao salvar aeroporto: ${erro}`);
         }
-        setShowModal(false);
-        setPassword('');
+    };
 
-        if (pendingAction === 'save' && pendente) {
-            setSalvando(true);
-            const erro = await salvar(pendente, selectedId === 'new' ? null : selectedId, nomeAnterior);
-            setSalvando(false);
-            if (erro === null) {
-                toast.success('Aeroporto salvo com sucesso!');
-                setSelectedId(null);
-            } else {
-                toast.error(`Erro ao salvar aeroporto: ${erro}`);
-            }
-        } else if (pendingAction === 'delete' && selectedId && selectedId !== 'new' && nomeAnterior) {
-            setSalvando(true);
-            const erro = await excluir(selectedId, nomeAnterior);
-            setSalvando(false);
-            if (erro === null) {
-                toast.success('Aeroporto excluído.');
-                setSelectedId(null);
-            } else {
-                toast.error(erro);
-            }
+    const confirmDelete = async () => {
+        setConfirmandoExclusao(false);
+        if (!selectedId || selectedId === 'new' || !nomeAnterior) return;
+        setSalvando(true);
+        const erro = await excluir(selectedId, nomeAnterior);
+        setSalvando(false);
+        if (erro === null) {
+            toast.success('Aeroporto excluído.');
+            setSelectedId(null);
+        } else {
+            toast.error(erro);
         }
-        setPendingAction(null);
     };
 
     const nomePreview = montarNomeAeroporto(rascunho.nome, rascunho.codigo);
@@ -162,9 +136,11 @@ export default function CadastroAeroportos() {
                 </nav>
 
                 <div className={styles.sidebarBottom}>
+                    {podeExcluir && (
                     <button type="button" className={styles.btnAdd} onClick={() => abrir('new')}>
                         + Novo Aeroporto
                     </button>
+                    )}
                 </div>
             </Sidebar>
 
@@ -185,6 +161,8 @@ export default function CadastroAeroportos() {
                             </div>
                         </div>
 
+                        {/* Sem permissão, os campos ficam só para leitura (fieldset desabilitado). */}
+                        <fieldset disabled={!podeExcluir} style={{ display: 'contents', border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                         <div className={styles.formGrid}>
                             <div>
                                 <label className={styles.label} htmlFor="aeroporto-nome">NOME</label>
@@ -223,18 +201,21 @@ export default function CadastroAeroportos() {
                                 Nome no cadastro de clientes: <strong>{nomePreview}</strong>
                             </p>
                         </div>
+                        </fieldset>
 
                         <div className={styles.formActions}>
-                            {selectedId !== 'new' && (
-                                <button type="button" className={styles.btnDelete} onClick={requestDelete} disabled={salvando}>
+                            {selectedId !== 'new' && podeExcluir && (
+                                <button type="button" className={styles.btnDelete} onClick={() => setConfirmandoExclusao(true)} disabled={salvando}>
                                     Excluir aeroporto
                                 </button>
                             )}
                             <div className={styles.rightActions}>
-                                <button type="button" className={styles.btnCancel} onClick={() => setSelectedId(null)}>Cancelar</button>
-                                <button type="submit" className={styles.btnSave} disabled={salvando}>
-                                    {salvando ? 'Salvando...' : 'Salvar aeroporto'}
-                                </button>
+                                <button type="button" className={styles.btnCancel} onClick={() => setSelectedId(null)}>{podeExcluir ? 'Cancelar' : 'Fechar'}</button>
+                                {podeExcluir && (
+                                    <button type="submit" className={styles.btnSave} disabled={salvando}>
+                                        {salvando ? 'Salvando...' : 'Salvar aeroporto'}
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </form>
@@ -243,20 +224,19 @@ export default function CadastroAeroportos() {
                         <div className={styles.emptyIcon}>✈</div>
                         <h2>Cadastro de aeroportos</h2>
                         <p>Selecione um aeroporto na lista ou cadastre um novo.</p>
-                        <button type="button" className={styles.btnSave} onClick={() => abrir('new')}>Novo aeroporto</button>
+                        {podeExcluir && <button type="button" className={styles.btnSave} onClick={() => abrir('new')}>Novo aeroporto</button>}
                     </div>
                 )}
             </Main>
 
-            {showModal && (
-                <AdminPasswordModal
-                    password={password}
-                    setPassword={setPassword}
-                    subtitle={pendingAction === 'delete' ? 'Confirme a senha para excluir o aeroporto' : 'Confirme a senha para salvar o aeroporto'}
-                    onConfirm={confirmModal}
-                    onCancel={cancelModal}
-                />
-            )}
+            <ModalConfirmacao
+                isOpen={confirmandoExclusao}
+                onClose={() => setConfirmandoExclusao(false)}
+                onConfirm={confirmDelete}
+                titulo="Tem certeza?"
+                mensagem={`O aeroporto ${nomeAnterior ?? ''} será excluído. Essa ação não pode ser desfeita.`}
+                loading={salvando}
+            />
         </PageLayout>
     );
 }

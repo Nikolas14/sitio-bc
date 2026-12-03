@@ -6,10 +6,11 @@ Sistema do **Beit Chabad Belém** para caixa/venda, entrada de carga, cobrança,
 
 - **Caixa / Venda** (`/mov/venda`) — leitura de código de barras EAN-13 de balança, atalho F10, desconto, resumo por categoria (kg)
 - **Entrada de Carga** (`/mov/entrada`) — conferência de peso por bipagem
-- **Histórico** (`/transacoes`) — recibo detalhado, exclusão com senha + estorno de estoque
+- **Histórico** (`/transacoes`) — recibo detalhado, quem lançou cada transação, exclusão com estorno de estoque (quem pode excluir)
 - **Cobrança** (`/cobranca`) — status `PENDENTE → ENVIADO → COBRADO → CONCLUIDO`, trava de edição, pagamento parcial, recibo em imagem (`html-to-image`)
 - **Estoque** (`/estoque`, `/estoque/detalhado`) — saldo geral e extrato por produto
-- **Cadastros** (`/cadastro/produto`, `/cadastro/cliente`) — produtos e clientes; salvar/excluir exigem senha admin
+- **Cadastros** (`/cadastro/produto`, `/cadastro/cliente`) — produtos e clientes; salvar/excluir exigem a permissão "pode excluir/editar"
+- **Usuários** (`/usuarios`, só o master) — cadastro de usuários, telas liberadas e permissão de excluir/editar
 - **Catálogo** (`/lista_preco`) — tabela de preços por categoria, pronta para impressão
 - **Projeções** (`/projecao`, `/projecao/lista`, `/projecao/saldo`) — cargas projetadas e disponibilidade (estoque real × projetado)
 - **Pedidos / Avisos** — impressão de pedidos e murais
@@ -34,14 +35,16 @@ Crie o arquivo `.env.local` na raiz (ele está no `.gitignore`, nunca commite):
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
-ADMIN_PASSWORD=
+SUPABASE_SERVICE_ROLE_KEY=
 ```
 
 | Variável | Onde usar | Observação |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Vercel + `.env.local` | URL do projeto Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel + `.env.local` | Chave anon (pública por natureza) |
-| `ADMIN_PASSWORD` | **somente servidor** (Vercel, sem expor ao browser) | Senha de produtos, clientes, transações e projeções |
+| `SUPABASE_SERVICE_ROLE_KEY` | **somente servidor** (Vercel, sem expor ao browser; nunca `NEXT_PUBLIC_`) | Usada só nas rotas de `/api/usuarios` para criar e trocar senha de usuários |
+
+As variáveis `ADMIN_USER` e `ADMIN_PASSWORD` foram removidas: a senha de admin deu lugar ao login por usuário.
 
 ```bash
 npm run dev     # http://localhost:3000
@@ -53,10 +56,11 @@ npm run start   # serve o build
 ## Estrutura
 
 ```
-app/            rotas (cada pasta é uma rota) + POST /api/admin/verify
-components/     UI por módulo (Toast, AdminPasswordModal, InventoryCart, ...)
-hooks/          dados no padrão useXxx() → dados + loading + error + refresh
-utils/          barcodeParser.ts, adminAuth.ts
+app/            rotas (cada pasta é uma rota) + /api/auth (login/logout) + /api/usuarios (master)
+components/     UI por módulo (Toast, ModalConfirmacao, InventoryCart, ...)
+hooks/          dados no padrão useXxx() → dados + loading + error + refresh; useUsuario (quem está logado)
+proxy.ts        barreira de todas as páginas: login, sessão de 15 dias, usuário ativo e telas
+utils/          barcodeParser.ts, telas.ts (lista de telas), sessao.ts (regras de login), exigirMaster.ts
 types/          IProduct, ITransaction, IOperation, ICustomer, IReceiptItem
 api/            supabase.ts — cliente único do Supabase
 supabase/       scripts SQL auxiliares
@@ -73,12 +77,32 @@ supabase/       scripts SQL auxiliares
 | `ESTOQUE_projection` | itens projetados (`reference`, `status`) |
 | `ESTOQUE_v_inventory_summary` | view de estoque consolidado |
 | `ESTOQUE_v_estoque_vs_projecao` | view estoque real × projetado |
+| `ESTOQUE_usuario` | usuários do sistema: login, nome, telas liberadas, pode excluir/editar, ativo, master |
 
-## Senha admin
+`ESTOQUE_transaction.usuario_id` é preenchido pelo banco com quem estava logado (`auth.uid()`). Transações antigas ficam sem usuário.
 
-A verificação acontece **no servidor** (`POST /api/admin/verify`, compara com `ADMIN_PASSWORD` via `timingSafeEqual`). A senha nunca vai para o JavaScript do navegador.
+## Login e permissões
 
-> ⚠️ Nunca crie `NEXT_PUBLIC_ADMIN_PASSWORD` — o prefixo `NEXT_PUBLIC_` expõe o valor no bundle. Se existir essa variável na Vercel, apague-a.
+- **Login:** cada pessoa entra com usuário e senha. O login digitado vira um e-mail interno (`<usuario>@estoque.local`) no Supabase Auth; o usuário nunca vê esse e-mail. Maiúsculas e espaços no login são ignorados.
+- **Sessão de 15 dias**, contados do login (não renova com o uso). Passou disso, a pessoa entra de novo. Não há "lembrar de mim".
+- **Usuário desativado** (ativo = desmarcado) cai no login na próxima navegação. Usuário que existe no Auth mas não em `ESTOQUE_usuario` não entra.
+- **Telas:** cada usuário vê só as telas marcadas. A lista de telas e suas rotas fica em `utils/telas.ts`. A página inicial mostra só os atalhos liberados.
+- **Excluir/editar:** a permissão "pode excluir/editar" libera salvar e excluir nos cadastros, transações, projeções e contas a pagar. Exclusões pedem confirmação ("Tem certeza?"). Sem essa permissão, os botões não aparecem.
+- **Master:** existe um único master, criado à mão (veja abaixo). Ele vê todas as telas e a tela de Usuários. Pela tela de Usuários, o master cria e desativa usuários e troca a senha de cada um; não consegue alterar o próprio cadastro, exceto a senha, nem criar outro master.
+
+### Criar o master (primeira vez)
+
+1. No painel do Supabase: **Authentication → Users → Add user**, e-mail `<login>@estoque.local`, senha escolhida, marcando *Auto Confirm User*.
+2. No SQL Editor:
+
+```sql
+insert into "ESTOQUE_usuario" (id, login, nome, is_master)
+select id, '<login>', '<nome>', true from auth.users where email = '<login>@estoque.local';
+```
+
+O índice `ESTOQUE_usuario_um_master` impede que exista um segundo master.
+
+> ⚠️ Nunca crie `NEXT_PUBLIC_ADMIN_PASSWORD` nem outra variável com prefixo `NEXT_PUBLIC_` que contenha segredo: esse prefixo expõe o valor no bundle.
 
 ## Convenções
 
@@ -90,4 +114,4 @@ A verificação acontece **no servidor** (`POST /api/admin/verify`, compara com 
 
 ## Segurança — pendente
 
-As escritas ainda partem do cliente com a anon key. Falta: ativar **RLS** nas tabelas `ESTOQUE_*` e mover venda/cobrança/estoque para **RPCs** transacionais no Postgres. Até lá, a senha admin é trava operacional, não proteção total.
+As escritas ainda partem do cliente com a anon key, e as políticas de RLS das tabelas `ESTOQUE_*` continuam abertas. Falta: ativar **RLS** de verdade nas tabelas e mover venda/cobrança/estoque para **RPCs** transacionais no Postgres. Até lá, as telas e a permissão de excluir/editar são trava de uso, não proteção do banco: quem tem a chave anon consegue ler e gravar direto.

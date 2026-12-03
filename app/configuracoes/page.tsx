@@ -1,13 +1,11 @@
 'use client';
 
 import { useState, type KeyboardEvent } from 'react';
-import Link from 'next/link';
 import HeaderPadrao from '@/components/HeaderPadrao/HeaderPadrao';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
 import { PageLayout, Sidebar, Main, PageHeader, PageState } from '@/components/PageLayout/PageLayout';
 import { useToast } from '@/components/Toast/Toast';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
-import { verifyAdminPassword } from '@/utils/adminAuth';
+import { useUsuario } from '@/hooks/useUsuario';
 import type { Configuracoes } from '@/utils/configuracoes';
 import { parseValor } from '@/utils/diarias';
 import styles from './page.module.css';
@@ -17,14 +15,6 @@ type Aba = 'sistema' | 'empresa';
 const ABAS: { id: Aba; rotulo: string }[] = [
     { id: 'sistema', rotulo: 'Sistema' },
     { id: 'empresa', rotulo: 'Empresa' },
-];
-
-// Cadastros são telas próprias (registros, não configuração). Aqui só ficam os atalhos.
-const CADASTROS: { href: string; rotulo: string }[] = [
-    { href: '/cadastro/produto', rotulo: 'Produtos' },
-    { href: '/cadastro/cliente', rotulo: 'Clientes' },
-    { href: '/cadastro/aeroporto', rotulo: 'Aeroportos' },
-    { href: '/cadastro/funcionarios', rotulo: 'Funcionários' },
 ];
 
 interface Rascunho {
@@ -139,42 +129,22 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
         empresaNome: config.empresa.nome,
         empresaCnpj: config.empresa.cnpj,
     });
-    const [pendente, setPendente] = useState<Configuracoes | null>(null);
-    const [password, setPassword] = useState('');
-    const [showModal, setShowModal] = useState(false);
     const [salvando, setSalvando] = useState(false);
+    const { podeExcluir } = useUsuario();
 
     const atualizar = (campo: Partial<Rascunho>) => setRascunho((atual) => ({ ...atual, ...campo }));
 
-    // Valida antes de pedir a senha: não incomoda o admin para salvar algo que vai ser recusado.
-    const requestSave = (event: React.FormEvent) => {
+    const requestSave = async (event: React.FormEvent) => {
         event.preventDefault();
+        if (!podeExcluir) return;
         const novo = rascunhoParaConfig(rascunho);
         if (typeof novo === 'string') {
             toast.error(novo);
             return;
         }
-        setPendente(novo);
-        setShowModal(true);
-    };
-
-    const cancelModal = () => {
-        setShowModal(false);
-        setPassword('');
-    };
-
-    const confirmSave = async () => {
-        const ok = await verifyAdminPassword(password);
-        if (!ok) {
-            toast.error('Senha de administrador incorreta!');
-            return;
-        }
-        setShowModal(false);
-        setPassword('');
-        if (!pendente) return;
 
         setSalvando(true);
-        const erro = await salvar(pendente);
+        const erro = await salvar(novo);
         setSalvando(false);
         if (erro === null) {
             toast.success('Configurações salvas.');
@@ -186,6 +156,8 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
     return (
         <>
             <form onSubmit={requestSave} className={styles.card}>
+                {/* Sem permissão, os campos ficam só para leitura (fieldset desabilitado). */}
+                <fieldset disabled={!podeExcluir} style={{ display: 'contents', border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 {aba === 'sistema' ? (
                     <>
                         <section className={styles.secao}>
@@ -273,27 +245,22 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
                     </section>
                 )}
 
-                <div className={styles.acoes}>
-                    <button type="submit" className={styles.btnSave} disabled={salvando}>
-                        {salvando ? 'Salvando...' : 'Salvar configurações'}
-                    </button>
-                </div>
-            </form>
+                </fieldset>
 
-            {showModal && (
-                <AdminPasswordModal
-                    password={password}
-                    setPassword={setPassword}
-                    subtitle="Confirme a senha para salvar as configurações"
-                    onConfirm={confirmSave}
-                    onCancel={cancelModal}
-                />
-            )}
+                {podeExcluir && (
+                    <div className={styles.acoes}>
+                        <button type="submit" className={styles.btnSave} disabled={salvando}>
+                            {salvando ? 'Salvando...' : 'Salvar configurações'}
+                        </button>
+                    </div>
+                )}
+            </form>
         </>
     );
 }
 
 export default function Configuracoes() {
+    const { podeExcluir } = useUsuario();
     const { config, error } = useConfiguracoes();
     const [aba, setAba] = useState<Aba>('sistema');
 
@@ -315,20 +282,14 @@ export default function Configuracoes() {
                         </button>
                     ))}
                 </nav>
-                <nav className={styles.nav} aria-label="Cadastros">
-                    <span className={styles.navTitulo}>CADASTROS</span>
-                    {CADASTROS.map((item) => (
-                        <Link key={item.href} href={item.href} className={`${styles.navItem} ${styles.navLink}`}>
-                            {item.rotulo}
-                        </Link>
-                    ))}
-                </nav>
             </Sidebar>
 
             <Main>
                 <PageHeader
                     title="Configurações do sistema"
-                    subtitle="Listas e valores usados nos cálculos e nos campos do sistema. Salvar pede a senha de administrador."
+                    subtitle={podeExcluir
+                        ? 'Listas e valores usados nos cálculos e nos campos do sistema.'
+                        : 'Listas e valores usados nos cálculos e nos campos do sistema. Você pode ver, mas não alterar.'}
                 />
                 <div className={styles.conteudo}>
                     {config ? (

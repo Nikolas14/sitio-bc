@@ -70,14 +70,8 @@ export function useProjecoesCliente(customerId: string) {
   }, [customerId]);
 
   // Exclui as linhas de todas as projeções marcadas. Retorna true se deu certo.
-  const excluirSelecionadas = async (password: string): Promise<boolean> => {
-    const { verifyAdminPassword } = await import('@/utils/adminAuth');
-    const ok = await verifyAdminPassword(password);
-    if (!ok) {
-      setError('Senha incorreta!');
-      return false;
-    }
-
+  // Quem chama já confirmou e checou a permissão (podeExcluir).
+  const excluirSelecionadas = async (): Promise<boolean> => {
     const ids = grupos
       .filter(g => selectedKeys.includes(g.key))
       .flatMap(g => g.items.map(i => i.id));

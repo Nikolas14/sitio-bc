@@ -2,18 +2,20 @@
 
 import HeaderPadrao from '@/components/HeaderPadrao/HeaderPadrao';
 import { useProjectionsManager } from '@/hooks/useProjectionsManager';
+import { useUsuario } from '@/hooks/useUsuario';
 import { ProjectionSidebarNav } from '../components/ProjectionSidebarNav/ProjectionSidebarNav';
 import SideFooter from '@/components/SideFooter/SideFooter';
 import ProjectionDetail from '../components/ProjectionDetail/ProjectionDetail';
-import AdminPasswordModal from '../../../components/AdminPasswordModal/AdminPasswordModal';
+import ModalConfirmacao from '@/components/ModalConfirmacao/ModalConfirmacao';
 import { PageLayout, Sidebar, Main, PageState } from '@/components/PageLayout/PageLayout';
 import { useToast } from '@/components/Toast/Toast';
 
 export default function ListaProjecaoPage() {
   const toast = useToast();
+  const { podeExcluir } = useUsuario();
   const {
     groupedProjections, loading, error, selectedRef, setSelectedRef,
-    activeItems, showModal, setShowModal, password, setPassword,
+    activeItems, showModal, setShowModal,
     handleDelete, refresh
   } = useProjectionsManager();
 
@@ -47,20 +49,19 @@ export default function ListaProjecaoPage() {
           <ProjectionDetail
             selectedRef={selectedRef}
             activeItems={activeItems}
-            onDelete={() => setShowModal(true)}
+            onDelete={podeExcluir ? () => setShowModal(true) : undefined}
           />
         )}
       </Main>
 
-      {/* MODAL */}
-      {showModal && (
-        <AdminPasswordModal
-          password={password}
-          setPassword={setPassword}
-          onConfirm={onConfirmDelete}
-          onCancel={() => { setShowModal(false); setPassword(''); }}
-        />
-      )}
+      {/* CONFIRMAÇÃO */}
+      <ModalConfirmacao
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onConfirm={onConfirmDelete}
+        titulo="Excluir projeção?"
+        mensagem={`Tem certeza que deseja excluir a projeção ${selectedRef ?? ''}?`}
+      />
     </PageLayout>
   );
 }

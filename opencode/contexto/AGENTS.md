@@ -46,17 +46,21 @@ app/            rotas (App Router) — cada pasta é uma rota; page.tsx é clien
   cobranca/[id]   gestão de uma cobrança
   estoque/        estoque geral
   estoque/detalhado  extrato por produto
-  cadastro/produto   CRUD produtos (exige senha admin)
-  cadastro/cliente   CRUD clientes (senha admin para salvar/excluir)
+  cadastro/produto   CRUD produtos (exige permissão pode excluir/editar)
+  cadastro/cliente   CRUD clientes (permissão pode excluir/editar para salvar/excluir)
+  usuarios/       cadastro de usuários e permissões (só master)
+  login/          tela de login
   lista_preco/    catálogo de preços (impressão/PDF)
   pedidos/        impressão de pedidos
   projecao/       nova projeção
-  projecao/lista  lista de projeções (excluir exige senha admin)
+  projecao/lista  lista de projeções (excluir exige permissão pode excluir/editar)
   projecao/saldo  disponibilidade (estoque real × projetado)
-  api/admin/verify/route.ts   POST que valida a senha admin (server)
-components/     UI compartilhada (Toast, AdminPasswordModal, InventoryCart, ...)
-hooks/          hooks de dados no padrão useXxx()
-utils/          barcodeParser.ts, adminAuth.ts
+  api/auth/       login e logout (cookie de sessão de 15 dias)
+  api/usuarios/  criar, listar e editar usuários (só master)
+proxy.ts        barreira de todas as páginas (login, sessão, ativo, telas)
+components/     UI compartilhada (Toast, ModalConfirmacao, InventoryCart, ...)
+hooks/          hooks de dados no padrão useXxx(); useUsuario = quem está logado
+utils/          barcodeParser.ts, telas.ts (lista de telas), sessao.ts, exigirMaster.ts
 types/          interfaces compartilhadas (index.tsx)
 api/            supabase.ts — cliente único do Supabase
 supabase/       scripts SQL auxiliares
@@ -68,24 +72,33 @@ opencode/       este diretório — contexto/regras/memória dos agentes
 
 ## Rotas
 
-| Rota | Função | Admin |
+| Rota | Função | Permissão |
 | --- | --- | --- |
-| `/` | Dashboard com atalhos | — |
-| `/mov/venda` | Venda: bipa EAN-13 de balança, carrinho, desconto %, F10 grava `transaction` OUT | — |
-| `/mov/entrada` | Entrada de carga: bipagem, F10 grava `transaction` IN | — |
-| `/transacoes` | Histórico, recibo, excluir com estorno de estoque | senha |
+| `/` | Dashboard com atalhos (só as telas liberadas) | — |
+| `/mov/venda` | Venda: bipa EAN-13 de balança, carrinho, desconto %, F10 grava `transaction` OUT | tela `venda` |
+| `/mov/entrada` | Entrada de carga: bipagem, F10 grava `transaction` IN | tela `entrada` |
+| `/transacoes` | Histórico, recibo, quem lançou, excluir com estorno de estoque | tela `historico`; excluir: pode excluir/editar |
 | `/cobranca` | Lista de cobranças (transações OUT) com filtro de status | — |
 | `/cobranca/[id]` | Stepper de status, custos, pagamento parcial, recibo em imagem | — |
 | `/estoque` | Saldo agrupado por categoria | — |
 | `/estoque/detalhado` | Histórico por produto e período | — |
-| `/cadastro/produto` | CRUD de produtos | bloqueia página |
-| `/cadastro/cliente` | CRUD de clientes | salvar/excluir |
+| `/cadastro/produto` | CRUD de produtos | pode excluir/editar (sem ela, aviso na tela) |
+| `/cadastro/cliente` | CRUD de clientes | pode excluir/editar para salvar/excluir |
 | `/lista_preco` | Catálogo de preços para impressão | — |
 | `/pedidos` | Impressão de pedidos (cliente + texto colado) | — |
 | `/projecao` | Nova projeção (`ESTOQUE_projection`, status `ABERTO`) | — |
-| `/projecao/lista` | Lista/agrupa projeções, excluir por referência | excluir |
+| `/projecao/lista` | Lista/agrupa projeções, excluir por referência | excluir: pode excluir/editar |
 | `/projecao/saldo` | Disponibilidade: estoque real × projetado | — |
-| `POST /api/admin/verify` | Valida senha admin no servidor | — |
+| `/usuarios` | Usuários, telas e permissão de excluir/editar | só master |
+| `/login` | Entrar com usuário e senha | — |
+
+## Login e permissões
+
+- Login por usuário no Supabase Auth (e-mail interno `<login>@estoque.local`); perfil em `ESTOQUE_usuario`.
+- Sessão de 15 dias contados do login (cookie `estoque_login_em`). `proxy.ts` barra quem não logou, expirou, foi desativado ou não tem a tela.
+- Um único master, criado à mão. Nenhuma tela ou rota de API altera `is_master`.
+- Lista de telas e rotas: `utils/telas.ts`. Regras de sessão e login: `utils/sessao.ts`.
+- Detalhes para pessoas: README, seção "Login e permissões".
 
 ## Banco (Supabase)
 
@@ -119,7 +132,7 @@ Cliente único em `api/supabase.ts` (`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_S
 
 ## Regras de ouro (nunca violar)
 
-1. **Nunca** criar/recriar `NEXT_PUBLIC_ADMIN_PASSWORD`. A senha é server-only (`ADMIN_PASSWORD`), lida **somente** em `app/api/admin/verify/route.ts`.
+1. **Nunca** colocar `SUPABASE_SERVICE_ROLE_KEY` em variável `NEXT_PUBLIC_` ou importar `criarSupabaseAdmin` fora de rotas de API (`utils/supabaseServer.ts`).
 2. **Nunca** commitar `.env*` (estão no `.gitignore`). `.env.example` deve ter só nomes/placeholders, sem valores reais.
 3. **Nunca** colar segredos em `opencode/`, README ou código.
 4. **Nunca** mexer no esquema Supabase sem o dono.
@@ -129,7 +142,7 @@ Cliente único em `api/supabase.ts` (`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_S
 ## Segurança — pendente (importante)
 
 As escritas ainda partem do **cliente** com a anon key: quem souber o endpoint
-escreve direto no Supabase. A senha admin é trava **operacional**, não proteção total.
+escreve direto no Supabase. As permissões de tela são trava **operacional**, não proteção total.
 Falta:
 
 - Ativar **RLS** nas tabelas `ESTOQUE_*`.

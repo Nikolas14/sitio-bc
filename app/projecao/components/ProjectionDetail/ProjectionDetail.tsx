@@ -11,13 +11,14 @@ interface DetailProjectionItem {
 interface ProjectionDetailProps {
   selectedRef: string | null;
   activeItems: DetailProjectionItem[];
-  onDelete: () => void;
+  // Sem onDelete (usuário sem permissão), o botão de excluir não aparece.
+  onDelete?: () => void;
 }
 
-export default function ProjectionDetail({ 
-  selectedRef, 
-  activeItems, 
-  onDelete 
+export default function ProjectionDetail({
+  selectedRef,
+  activeItems,
+  onDelete
 }: ProjectionDetailProps) {
   
   if (!selectedRef) {
@@ -35,9 +36,11 @@ export default function ProjectionDetail({
       <div className={styles.detailCard}>
         <header className={styles.detailHeader}>
           <h1 className={styles.detailTitle}>{selectedRef}</h1>
-          <button className={styles.btnTrash} onClick={onDelete}>
-            🗑️ Excluir
-          </button>
+          {onDelete && (
+            <button className={styles.btnTrash} onClick={onDelete}>
+              🗑️ Excluir
+            </button>
+          )}
         </header>
 
         <table className={styles.table}>

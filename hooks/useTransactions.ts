@@ -4,6 +4,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/api/supabase';
 import { ITransaction } from '@/types';
 
+// Traz também o nome de quem lançou (ESTOQUE_transaction.usuario_id → ESTOQUE_usuario)
+const SELECT_TRANSACOES = '*, usuario:ESTOQUE_usuario(nome)';
+
 export function useTransactions() {
   const [transactions, setTransactions] = useState<ITransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,7 +19,7 @@ export function useTransactions() {
     setLoading(true);
     const { data, error } = await supabase
       .from('ESTOQUE_transaction')
-      .select('*')
+      .select(SELECT_TRANSACOES)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -32,7 +35,7 @@ export function useTransactions() {
   useEffect(() => {
     supabase
       .from('ESTOQUE_transaction')
-      .select('*')
+      .select(SELECT_TRANSACOES)
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
         if (error) {
