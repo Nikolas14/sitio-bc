@@ -14,7 +14,8 @@ import TransactionCard from './components/TransactionCard/TransactionCard';
 import TransactionItemsTable from './components/TransactionItemsTable/TransactionItemsTable';
 import TransactionFinanceSummary from './components/TransactionFinanceSummary/TransactionFinanceSummary';
 import TransactionReceiptHeader from './components/TransactionReceiptHeader/TransactionReceiptHeader';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
+import ModalConfirmacao from '@/components/ModalConfirmacao/ModalConfirmacao';
+import { useUsuario } from '@/hooks/useUsuario';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
 import { useToast } from '@/components/Toast/Toast';
 
@@ -22,7 +23,7 @@ export default function TransacoesInterface() {
   const toast = useToast();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [password, setPassword] = useState('');
+  const { podeExcluir } = useUsuario();
 
   // Hooks de Dados
   const { 
@@ -46,16 +47,8 @@ export default function TransacoesInterface() {
     return { subtotal, discountVal, finalTotal };
   }, [active]);
 
-  // Função para Deletar
+  // Função para Deletar (o botão só aparece para quem pode excluir, e o modal pede confirmação)
   const handleConfirmDelete = async () => {
-    const { verifyAdminPassword } = await import('@/utils/adminAuth');
-    const ok = await verifyAdminPassword(password);
-
-    if (!ok) {
-      toast.error("Senha de administrador incorreta!");
-      return;
-    }
-
     if (active) {
       const res = await deleteTransaction(active.id);
 
@@ -68,7 +61,6 @@ export default function TransacoesInterface() {
       }
       
       setIsModalOpen(false);
-      setPassword('');
     }
   };
 
@@ -125,6 +117,7 @@ export default function TransacoesInterface() {
               createdAt={active.created_at}
               totalKg={active.total_kg}
               discountPercent={active.discount_percent}
+              usuarioNome={active.usuario?.nome ?? null}
             />
 
             <TransactionItemsTable
@@ -142,14 +135,16 @@ export default function TransacoesInterface() {
             />
 
             {/* BOTÃO DE DELEÇÃO NO FINAL DO RECIBO */}
-            <div className={styles.dangerZone}>
-              <button
-                className={styles.deleteBtn}
-                onClick={() => setIsModalOpen(true)}
-              >
-                🗑️ Deletar Registro e Estornar Estoque
-              </button>
-            </div>
+            {podeExcluir && (
+              <div className={styles.dangerZone}>
+                <button
+                  className={styles.deleteBtn}
+                  onClick={() => setIsModalOpen(true)}
+                >
+                  🗑️ Deletar Registro e Estornar Estoque
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className={styles.emptyState}>
@@ -159,16 +154,14 @@ export default function TransacoesInterface() {
         )}
       </Main>
 
-      {/* MODAL DE SEGURANÇA */}
-      {isModalOpen && (
-        <AdminPasswordModal
-          password={password}
-          setPassword={setPassword}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => { setIsModalOpen(false); setPassword(''); }}
-          subtitle="Esta ação estornará o estoque e apagará o registro permanentemente."
-        />
-      )}
+      {/* CONFIRMAÇÃO DE EXCLUSÃO */}
+      <ModalConfirmacao
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onConfirm={handleConfirmDelete}
+        titulo="Tem certeza?"
+        mensagem="Esta ação estornará o estoque e apagará o registro permanentemente."
+      />
     </PageLayout>
   );
 }

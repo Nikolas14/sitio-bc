@@ -75,6 +75,8 @@ export interface ITransaction {
   tax_amount?: number;
   discount_percent: number;
   status: 'PENDENTE' | 'ENVIADO' | 'COBRADO' | 'CONCLUIDO' | 'ENTRADA' | 'AJUSTE';
+  // Quem lançou (join com ESTOQUE_usuario); null em transações antigas, de antes dos usuários
+  usuario?: { nome: string } | null;
   paid_amount: number; 
 }
 
@@ -121,6 +123,25 @@ export interface IBoleto {
   banco: string;
   created_at?: string;
   updated_at?: string;
+}
+
+// 4. Usuários e permissões
+export type TelaChave =
+  | 'venda' | 'entrada' | 'cobranca' | 'contas_pagar'
+  | 'func_chamada' | 'func_frequencia' | 'func_historico'
+  | 'saldo' | 'estoque' | 'estoque_detalhado'
+  | 'projecao' | 'projecao_lista' | 'projecao_imprimir'
+  | 'configuracoes' | 'lista_preco' | 'conferencia' | 'historico'
+  | 'cadastro_produto' | 'cadastro_cliente' | 'cadastro_funcionarios' | 'cadastro_aeroporto';
+
+export interface Usuario {
+  id: string;
+  login: string;
+  nome: string;
+  is_master: boolean;
+  telas: TelaChave[];
+  pode_excluir: boolean;
+  ativo: boolean;
 }
 
 export const STATUS_COBRANCA = ['PENDENTE', 'ENVIADO', 'COBRADO', 'CONCLUIDO'];

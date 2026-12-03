@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/api/supabase';
 import { IProduct } from '@/types';
+import { useUsuario } from '@/hooks/useUsuario';
 
 
 export function useProductManager() {
-    const [isAdmin, setIsAdmin] = useState(false);
-    const [adminPassword, setAdminPassword] = useState('');
+    const { podeExcluir } = useUsuario();
     const [products, setProducts] = useState<IProduct[]>([]);
     const [selectedId, setSelectedId] = useState<number | 'new' | null>(null);
     const [loading, setLoading] = useState(false);
@@ -31,7 +31,7 @@ export function useProductManager() {
     };
 
     useEffect(() => {
-        if (!isAdmin) return;
+        if (!podeExcluir) return;
         supabase
             .from('ESTOQUE_product')
             .select('*')
@@ -40,7 +40,7 @@ export function useProductManager() {
                 if (data) setProducts(data as unknown as IProduct[]);
                 if (error) setError(error.message);
             });
-    }, [isAdmin]);
+    }, [podeExcluir]);
 
     const handleSelect = (prod: IProduct | 'new') => {
         if (prod === 'new') {
@@ -121,20 +121,6 @@ export function useProductManager() {
         return false;
     };
 
-    const handleAdminConfirm = async (): Promise<boolean> => {
-        const { verifyAdminPassword } = await import('@/utils/adminAuth');
-        const ok = await verifyAdminPassword(adminPassword);
-        if (ok) {
-            setIsAdmin(true);
-            setError(null);
-            return true;
-        } else {
-            setError('Senha incorreta!');
-            setAdminPassword('');
-            return false;
-        }
-    };
-
     const filteredProducts = useMemo(() => {
         return products.filter(p =>
             p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -143,10 +129,7 @@ export function useProductManager() {
     }, [products, searchTerm]);
 
     return {
-        isAdmin,
-        adminPassword,
-        setAdminPassword,
-        handleAdminConfirm,
+        podeExcluir,
         loading,
         error,
         searchTerm,

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
+import ModalConfirmacao from '@/components/ModalConfirmacao/ModalConfirmacao';
 import { useToast } from '@/components/Toast/Toast';
 import { useProjecoesCliente } from '@/hooks/useProjecoesCliente';
+import { useUsuario } from '@/hooks/useUsuario';
 import styles from './ProjecoesClienteModal.module.css';
 
 interface ProjecoesClienteModalProps {
@@ -19,17 +20,16 @@ export default function ProjecoesClienteModal({ customerId, customerName, onClos
   const toast = useToast();
   const { grupos, loading, error, selectedKeys, toggleSelecao, toggleTodas, excluirSelecionadas } = useProjecoesCliente(customerId);
 
-  const [showSenha, setShowSenha] = useState(false);
-  const [password, setPassword] = useState('');
+  const { podeExcluir } = useUsuario();
+  const [showConfirmacao, setShowConfirmacao] = useState(false);
 
   const allSelected = grupos.length > 0 && selectedKeys.length === grupos.length;
 
   const confirmarExclusao = async () => {
-    const ok = await excluirSelecionadas(password);
+    const ok = await excluirSelecionadas();
 
     if (ok) {
-      setShowSenha(false);
-      setPassword('');
+      setShowConfirmacao(false);
       toast.success('Projeções excluídas.');
     } else {
       toast.error(error ?? 'Não foi possível excluir.');
@@ -88,26 +88,26 @@ export default function ProjecoesClienteModal({ customerId, customerName, onClos
 
         <footer className={styles.footer}>
           <button type="button" className={styles.btnSecondary} onClick={onClose}>Fechar</button>
-          <button
-            type="button"
-            className={styles.btnDanger}
-            disabled={selectedKeys.length === 0}
-            onClick={() => setShowSenha(true)}
-          >
-            Excluir selecionadas ({selectedKeys.length})
-          </button>
+          {podeExcluir && (
+            <button
+              type="button"
+              className={styles.btnDanger}
+              disabled={selectedKeys.length === 0}
+              onClick={() => setShowConfirmacao(true)}
+            >
+              Excluir selecionadas ({selectedKeys.length})
+            </button>
+          )}
         </footer>
       </div>
 
-      {showSenha && (
-        <AdminPasswordModal
-          password={password}
-          setPassword={setPassword}
-          onConfirm={confirmarExclusao}
-          onCancel={() => { setShowSenha(false); setPassword(''); }}
-          subtitle={`Confirme a senha para excluir ${selectedKeys.length} projeção(ões)`}
-        />
-      )}
+      <ModalConfirmacao
+        isOpen={showConfirmacao}
+        onClose={() => setShowConfirmacao(false)}
+        onConfirm={confirmarExclusao}
+        titulo="Excluir projeções?"
+        mensagem={`Tem certeza que deseja excluir ${selectedKeys.length} projeção(ões)?`}
+      />
     </div>
   );
 }

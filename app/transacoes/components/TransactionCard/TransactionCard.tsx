@@ -32,6 +32,7 @@ const TransactionCard = ({ transaction, isSelected, onClick }: TransactionCardPr
       </div>
 
       <p className={styles.customerName}>{customer_vendor}</p>
+      <p className={styles.lancadoPor}>{transaction.usuario ? `por ${transaction.usuario.nome}` : 'sem usuário'}</p>
 
       <div className={styles.cardBottom}>
         <span className={styles.date}>

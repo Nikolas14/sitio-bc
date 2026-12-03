@@ -5,11 +5,10 @@ import { useInventory } from '@/hooks/useInventory';
 import { useStockAdjustment } from '@/hooks/useStockAdjustment';
 import { parseScaleBarcode } from '@/utils/barcodeParser';
 import { buildAdjustmentLines, summarizeAdjustment, roundKg, isCountable, TIPOS_FORA_CONFERENCIA } from '@/utils/stockCount';
-import { verifyAdminPassword } from '@/utils/adminAuth';
+import { useUsuario } from '@/hooks/useUsuario';
 
 import BarcodeScanner from '@/components/BarcodeScanner/BarcodeScanner';
 import HeaderPadrao from '@/components/HeaderPadrao/HeaderPadrao';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
 import ModalConfirmacao from '@/components/ModalConfirmacao/ModalConfirmacao';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
 import { useToast } from '@/components/Toast/Toast';
@@ -52,9 +51,9 @@ export default function ConferenciaEstoquePage() {
   const [lastError, setLastError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('divergencias');
   const [onlyDivergent, setOnlyDivergent] = useState(true);
-  const [showPassword, setShowPassword] = useState(false);
+  const [showApply, setShowApply] = useState(false);
   const [showDiscard, setShowDiscard] = useState(false);
-  const [password, setPassword] = useState('');
+  const { podeExcluir } = useUsuario();
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -126,27 +125,19 @@ export default function ConferenciaEstoquePage() {
     inputRef.current?.focus();
   };
 
+  // Atualiza o estoque antes de abrir a confirmação, para o ajuste usar os números mais recentes.
   const openApply = async () => {
     await refresh();
-    setPassword('');
-    setShowPassword(true);
+    setShowApply(true);
   };
 
-  const closePassword = () => {
-    setShowPassword(false);
-    setPassword('');
+  const closeApply = () => {
+    setShowApply(false);
     inputRef.current?.focus();
   };
 
   const confirmApply = async () => {
-    const ok = await verifyAdminPassword(password);
-    if (!ok) {
-      toast.error('Senha de administrador incorreta!');
-      return;
-    }
-
-    setShowPassword(false);
-    setPassword('');
+    setShowApply(false);
 
     const res = await applyAdjustment(countedByProduct);
     if (!res.success) {
@@ -209,13 +200,15 @@ export default function ConferenciaEstoquePage() {
         </div>
 
         <div className={styles.actions}>
-          <button
-            className={styles.btnApply}
-            onClick={openApply}
-            disabled={labels.length === 0 || saving || loadingInventory}
-          >
-            {saving ? 'Aplicando...' : `Aplicar ajuste (${divergentes} produto${divergentes === 1 ? '' : 's'})`}
-          </button>
+          {podeExcluir && (
+            <button
+              className={styles.btnApply}
+              onClick={openApply}
+              disabled={labels.length === 0 || saving || loadingInventory}
+            >
+              {saving ? 'Aplicando...' : `Aplicar ajuste (${divergentes} produto${divergentes === 1 ? '' : 's'})`}
+            </button>
+          )}
           <button
             className={styles.btnDiscard}
             onClick={() => setShowDiscard(true)}
@@ -264,15 +257,13 @@ export default function ConferenciaEstoquePage() {
         )}
       </Main>
 
-      {showPassword && (
-        <AdminPasswordModal
-          password={password}
-          setPassword={setPassword}
-          onConfirm={confirmApply}
-          onCancel={closePassword}
-          subtitle={`Lançar ${summary.entradas} entrada(s) (+${summary.entradaKg.toFixed(2)} kg) e ${summary.saidas} saída(s) (−${summary.saidaKg.toFixed(2)} kg)?`}
-        />
-      )}
+      <ModalConfirmacao
+        isOpen={showApply}
+        onClose={closeApply}
+        onConfirm={confirmApply}
+        titulo="Lançar ajuste?"
+        mensagem={`Lançar ${summary.entradas} entrada(s) (+${summary.entradaKg.toFixed(2)} kg) e ${summary.saidas} saída(s) (−${summary.saidaKg.toFixed(2)} kg)?`}
+      />
 
       <ModalConfirmacao
         isOpen={showDiscard}

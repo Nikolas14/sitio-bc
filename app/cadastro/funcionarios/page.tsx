@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import HeaderInput from '@/components/HeaderInput/HeaderInput';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
+import ModalConfirmacao from '@/components/ModalConfirmacao/ModalConfirmacao';
 import { useEmployeeManager } from '@/hooks/useEmployeeManager';
+import { useUsuario } from '@/hooks/useUsuario';
 import { useToast } from '@/components/Toast/Toast';
 import type { IEmployee } from '@/types';
 import styles from './page.module.css';
@@ -30,9 +31,8 @@ const groupLabel = (value: string) => GROUP_OPTIONS.find((option) => option.valu
 export default function GerenciadorFuncionarios() {
     const manager = useEmployeeManager();
     const toast = useToast();
-    const [password, setPassword] = useState('');
-    const [showModal, setShowModal] = useState(false);
-    const [pendingAction, setPendingAction] = useState<'save' | 'delete' | null>(null);
+    const { podeExcluir } = useUsuario();
+    const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
     // Ficha só para leitura até apertar "Editar"; cadastro novo já abre editável.
     const [editing, setEditing] = useState(false);
 
@@ -51,52 +51,27 @@ export default function GerenciadorFuncionarios() {
         setEditing(false);
     };
 
-    const requestSave = (e: React.FormEvent) => {
+    const requestSave = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!editing) return;
-        setPendingAction('save');
-        setShowModal(true);
-    };
-
-    const requestDelete = () => {
-        setPendingAction('delete');
-        setShowModal(true);
-    };
-
-    const cancelModal = () => {
-        setShowModal(false);
-        setPassword('');
-        setPendingAction(null);
-    };
-
-    const confirmModal = async () => {
-        const { verifyAdminPassword } = await import('@/utils/adminAuth');
-        const ok = await verifyAdminPassword(password);
-        if (!ok) {
-            toast.error('Senha de administrador incorreta!');
-            return;
+        if (!editing || !podeExcluir) return;
+        const saveError = await manager.saveEmployee();
+        if (saveError === null) {
+            setEditing(false);
+            toast.success('Funcionário salvo com sucesso!');
+        } else {
+            toast.error(`Erro ao salvar funcionário: ${saveError}`);
         }
-        setShowModal(false);
-        setPassword('');
+    };
 
-        if (pendingAction === 'save') {
-            const saveError = await manager.saveEmployee();
-            if (saveError === null) {
-                setEditing(false);
-                toast.success('Funcionário salvo com sucesso!');
-            } else {
-                toast.error(`Erro ao salvar funcionário: ${saveError}`);
-            }
-        } else if (pendingAction === 'delete') {
-            const deleteError = await manager.deleteEmployee();
-            if (deleteError === null) {
-                setEditing(false);
-                toast.success('Funcionário excluído.');
-            } else {
-                toast.error(`Erro ao excluir funcionário: ${deleteError}`);
-            }
+    const confirmDelete = async () => {
+        setConfirmandoExclusao(false);
+        const deleteError = await manager.deleteEmployee();
+        if (deleteError === null) {
+            setEditing(false);
+            toast.success('Funcionário excluído.');
+        } else {
+            toast.error(`Erro ao excluir funcionário: ${deleteError}`);
         }
-        setPendingAction(null);
     };
 
     const isNew = manager.selectedId === 'new';
@@ -135,11 +110,13 @@ export default function GerenciadorFuncionarios() {
                     ))}
                 </nav>
 
-                <div className={styles.sidebarBottom}>
-                    <button type="button" className={styles.btnAdd} onClick={() => selectEmployee('new')}>
-                        + Novo Funcionário
-                    </button>
-                </div>
+                {podeExcluir && (
+                    <div className={styles.sidebarBottom}>
+                        <button type="button" className={styles.btnAdd} onClick={() => selectEmployee('new')}>
+                            + Novo Funcionário
+                        </button>
+                    </div>
+                )}
             </Sidebar>
 
             <Main className={styles.formArea}>
@@ -158,7 +135,7 @@ export default function GerenciadorFuncionarios() {
                                 </p>
                             </div>
                             <div className={styles.headerActions}>
-                                {!editing && (
+                                {!editing && podeExcluir && (
                                     <button type="button" className={styles.btnSave} onClick={() => setEditing(true)} disabled={manager.loading}>Editar</button>
                                 )}
                                 <button type="button" className={styles.closeButton} onClick={() => manager.setSelectedId(null)} aria-label="Fechar">×</button>
@@ -229,7 +206,7 @@ export default function GerenciadorFuncionarios() {
 
                         {editing ? (
                             <div className={styles.formActions}>
-                                {!isNew && <button type="button" className={styles.btnDelete} onClick={requestDelete} disabled={manager.loading}>Excluir funcionário</button>}
+                                {!isNew && podeExcluir && <button type="button" className={styles.btnDelete} onClick={() => setConfirmandoExclusao(true)} disabled={manager.loading}>Excluir funcionário</button>}
                                 <div className={styles.rightActions}>
                                     <button type="button" className={styles.btnCancel} onClick={cancelEdit}>Cancelar</button>
                                     <button type="submit" className={styles.btnSave} disabled={manager.loading}>{manager.loading ? 'Salvando...' : 'Salvar funcionário'}</button>
@@ -237,7 +214,7 @@ export default function GerenciadorFuncionarios() {
                             </div>
                         ) : (
                             <div className={styles.formActions}>
-                                <button type="button" className={styles.btnDelete} onClick={requestDelete} disabled={manager.loading}>Excluir funcionário</button>
+                                {podeExcluir && <button type="button" className={styles.btnDelete} onClick={() => setConfirmandoExclusao(true)} disabled={manager.loading}>Excluir funcionário</button>}
                                 <div className={styles.rightActions}>
                                     <button type="button" className={styles.btnCancel} onClick={() => manager.setSelectedId(null)}>Fechar</button>
                                 </div>
@@ -249,20 +226,19 @@ export default function GerenciadorFuncionarios() {
                         <div className={styles.emptyIcon}>◌</div>
                         <h2>Cadastro de funcionários</h2>
                         <p>Selecione um funcionário na lista ou comece um novo cadastro.</p>
-                        <button type="button" className={styles.btnSave} onClick={() => selectEmployee('new')}>Novo funcionário</button>
+                        {podeExcluir && <button type="button" className={styles.btnSave} onClick={() => selectEmployee('new')}>Novo funcionário</button>}
                     </div>
                 )}
             </Main>
 
-            {showModal && (
-                <AdminPasswordModal
-                    password={password}
-                    setPassword={setPassword}
-                    subtitle={pendingAction === 'save' ? 'Confirme a senha para salvar o funcionário' : 'Confirme a senha para realizar esta exclusão'}
-                    onConfirm={confirmModal}
-                    onCancel={cancelModal}
-                />
-            )}
+            <ModalConfirmacao
+                isOpen={confirmandoExclusao}
+                onClose={() => setConfirmandoExclusao(false)}
+                onConfirm={confirmDelete}
+                titulo="Tem certeza?"
+                mensagem="O funcionário será excluído. Essa ação não pode ser desfeita."
+                loading={manager.loading}
+            />
         </PageLayout>
     );
 }

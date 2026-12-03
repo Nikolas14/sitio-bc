@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import HeaderInput from '@/components/HeaderInput/HeaderInput';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
-import AdminPasswordModal from '@/components/AdminPasswordModal/AdminPasswordModal';
+import ModalConfirmacao from '@/components/ModalConfirmacao/ModalConfirmacao';
 import { useCustomerManager } from '@/hooks/useCustomerManager';
 import { useAeroportos } from '@/hooks/useAeroportos';
+import { useUsuario } from '@/hooks/useUsuario';
 import { useToast } from '@/components/Toast/Toast';
 import styles from './page.module.css';
 
@@ -33,47 +34,22 @@ export default function GerenciadorClientes() {
         && !aeroportos.some((aeroporto) => aeroporto.nome === manager.formData.airport)
         ? manager.formData.airport
         : null;
-    const [password, setPassword] = useState('');
-    const [showModal, setShowModal] = useState(false);
-    const [pendingAction, setPendingAction] = useState<'save' | 'delete' | null>(null);
+    const { podeExcluir } = useUsuario();
+    const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
 
-    const requestSave = (e: React.FormEvent) => {
+    const requestSave = async (e: React.FormEvent) => {
         e.preventDefault();
-        setPendingAction('save');
-        setShowModal(true);
+        if (!podeExcluir) return;
+        const saveError = await manager.saveCustomer();
+        if (saveError === null) toast.success('Cliente salvo com sucesso!');
+        else toast.error(`Erro ao salvar cliente: ${saveError}`);
     };
 
-    const requestDelete = () => {
-        setPendingAction('delete');
-        setShowModal(true);
-    };
-
-    const cancelModal = () => {
-        setShowModal(false);
-        setPassword('');
-        setPendingAction(null);
-    };
-
-    const confirmModal = async () => {
-        const { verifyAdminPassword } = await import('@/utils/adminAuth');
-        const ok = await verifyAdminPassword(password);
-        if (!ok) {
-            toast.error('Senha de administrador incorreta!');
-            return;
-        }
-        setShowModal(false);
-        setPassword('');
-
-        if (pendingAction === 'save') {
-            const saveError = await manager.saveCustomer();
-            if (saveError === null) toast.success('Cliente salvo com sucesso!');
-            else toast.error(`Erro ao salvar cliente: ${saveError}`);
-        } else if (pendingAction === 'delete') {
-            const deleteError = await manager.deleteCustomer();
-            if (deleteError === null) toast.success('Cliente excluído.');
-            else toast.error(`Erro ao excluir cliente: ${deleteError}`);
-        }
-        setPendingAction(null);
+    const confirmDelete = async () => {
+        setConfirmandoExclusao(false);
+        const deleteError = await manager.deleteCustomer();
+        if (deleteError === null) toast.success('Cliente excluído.');
+        else toast.error(`Erro ao excluir cliente: ${deleteError}`);
     };
 
     return (
@@ -107,16 +83,20 @@ export default function GerenciadorClientes() {
                     ))}
                 </nav>
 
-                <div className={styles.sidebarBottom}>
-                    <button type="button" className={styles.btnAdd} onClick={() => manager.handleSelect('new')}>
-                        + Novo Cliente
-                    </button>
-                </div>
+                {podeExcluir && (
+                    <div className={styles.sidebarBottom}>
+                        <button type="button" className={styles.btnAdd} onClick={() => manager.handleSelect('new')}>
+                            + Novo Cliente
+                        </button>
+                    </div>
+                )}
             </Sidebar>
 
             <Main className={styles.formArea}>
                 {manager.selectedId ? (
                     <form onSubmit={requestSave} className={styles.formCard}>
+                        {/* Sem permissão, a ficha fica só para leitura (fieldset desabilitado). */}
+                        <fieldset disabled={!podeExcluir} style={{ display: 'contents', border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                         <div className={styles.formHeader}>
                             <div>
                                 <span className={styles.eyebrow}>CADASTRO DE CLIENTES</span>
@@ -184,11 +164,13 @@ export default function GerenciadorClientes() {
                             </div>
                         </div>
 
+                        </fieldset>
+
                         <div className={styles.formActions}>
-                            {manager.selectedId !== 'new' && <button type="button" className={styles.btnDelete} onClick={requestDelete} disabled={manager.loading}>Excluir cliente</button>}
+                            {manager.selectedId !== 'new' && podeExcluir && <button type="button" className={styles.btnDelete} onClick={() => setConfirmandoExclusao(true)} disabled={manager.loading}>Excluir cliente</button>}
                             <div className={styles.rightActions}>
-                                <button type="button" className={styles.btnCancel} onClick={() => manager.setSelectedId(null)}>Cancelar</button>
-                                <button type="submit" className={styles.btnSave} disabled={manager.loading}>{manager.loading ? 'Salvando...' : 'Salvar cliente'}</button>
+                                <button type="button" className={styles.btnCancel} onClick={() => manager.setSelectedId(null)}>{podeExcluir ? 'Cancelar' : 'Fechar'}</button>
+                                {podeExcluir && <button type="submit" className={styles.btnSave} disabled={manager.loading}>{manager.loading ? 'Salvando...' : 'Salvar cliente'}</button>}
                             </div>
                         </div>
                     </form>
@@ -197,19 +179,19 @@ export default function GerenciadorClientes() {
                         <div className={styles.emptyIcon}>◌</div>
                         <h2>Cadastro de clientes</h2>
                         <p>Selecione um cliente na lista ou comece um novo cadastro.</p>
-                        <button type="button" className={styles.btnSave} onClick={() => manager.handleSelect('new')}>Novo cliente</button>
+                        {podeExcluir && <button type="button" className={styles.btnSave} onClick={() => manager.handleSelect('new')}>Novo cliente</button>}
                     </div>
                 )}
             </Main>
 
-            {showModal && (
-                <AdminPasswordModal
-                    password={password}
-                    setPassword={setPassword}
-                    onConfirm={confirmModal}
-                    onCancel={cancelModal}
-                />
-            )}
+            <ModalConfirmacao
+                isOpen={confirmandoExclusao}
+                onClose={() => setConfirmandoExclusao(false)}
+                onConfirm={confirmDelete}
+                titulo="Tem certeza?"
+                mensagem="O cliente será excluído. Essa ação não pode ser desfeita."
+                loading={manager.loading}
+            />
         </PageLayout>
     );
 }

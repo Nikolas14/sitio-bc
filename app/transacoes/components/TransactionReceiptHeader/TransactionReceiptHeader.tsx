@@ -8,6 +8,7 @@ interface ReceiptHeaderProps {
   createdAt: string;
   totalKg: number | string;
   discountPercent?: number;
+  usuarioNome?: string | null;
 }
 
 const TransactionReceiptHeader = ({
@@ -15,7 +16,8 @@ const TransactionReceiptHeader = ({
   serialNumber,
   createdAt,
   totalKg,
-  discountPercent = 0
+  discountPercent = 0,
+  usuarioNome
 }: ReceiptHeaderProps) => {
   return (
     <header className={styles.receiptHeader}>
@@ -26,6 +28,7 @@ const TransactionReceiptHeader = ({
           <strong>#{serialNumber}</strong> • {new Date(createdAt).toLocaleString('pt-BR')}
           {' • '}Desconto {Number(discountPercent) || 0}%
         </p>
+        <p className={styles.subLabel}>Lançado por: {usuarioNome || 'sem usuário'}</p>
       </div>
 
       <div className={styles.weightBox}>
