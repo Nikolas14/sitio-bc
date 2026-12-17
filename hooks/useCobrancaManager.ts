@@ -38,6 +38,11 @@ export function useCobrancaManager(id: string) {
     if (trans?.status === 'PENDENTE' && taxaAeroporto !== null) setShippingRate(taxaAeroporto);
   }, [trans?.id, trans?.status, taxaAeroporto]);
 
+  // Enquanto a cobrança está pendente, o kg começa com o peso total da nota, e o frete já sai calculado. Pode ser corrigido à mão.
+  useEffect(() => {
+    if (trans?.status === 'PENDENTE') setLatamKg(Number(trans.total_kg) || 0);
+  }, [trans?.id, trans?.status]);
+
   useEffect(() => {
     // Só calcula depois que a configuração carregou; senão o frete sairia sem o acréscimo.
     if (trans?.status === 'PENDENTE' && acrescimoFreteKg !== undefined) {
