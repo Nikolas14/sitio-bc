@@ -29,6 +29,6 @@ test('podeAcessar', () => {
 });
 
 test('toda rota da página inicial tem tela', () => {
-  for (const r of ['/mov/venda','/mov/entrada','/cobranca','/contas-pagar','/funcionarios/lista-chamada','/funcionarios/frequencia','/funcionarios/historico','/projecao/saldo','/estoque','/estoque/detalhado','/projecao','/projecao/lista','/projecao/imprimir','/configuracoes','/lista_preco','/estoque/conferencia','/transacoes'])
+  for (const r of ['/mov/venda','/mov/entrada','/cobranca','/contas-pagar','/funcionarios/lista-chamada','/funcionarios/frequencia','/funcionarios/historico','/funcionarios/sorteio','/projecao/saldo','/estoque','/estoque/detalhado','/projecao','/projecao/lista','/projecao/imprimir','/configuracoes','/lista_preco','/estoque/conferencia','/transacoes'])
     assert.notEqual(telaDaRota(r), null, r);
 });
