@@ -3,6 +3,8 @@
 export interface DadosEmpresa {
   nome: string;
   cnpj: string;
+  cabecalho: string; // texto de várias linhas, uma por linha impressa do documento; '' se não configurado
+  cidade: string; // usada na data por extenso do documento; '' se não configurada
 }
 
 export interface Configuracoes {
@@ -61,7 +63,13 @@ export function montarConfiguracoes(linhas: LinhaConfiguracao[]): Configuracoes 
     diasVenceEmBreve: dias,
     descontoFrango: desconto,
     acrescimoFreteKg: acrescimo,
-    empresa,
+    // Configurações antigas não têm cabeçalho nem cidade: começam vazias.
+    empresa: {
+      nome: empresa.nome,
+      cnpj: empresa.cnpj,
+      cabecalho: (empresa as Partial<DadosEmpresa>).cabecalho ?? '',
+      cidade: (empresa as Partial<DadosEmpresa>).cidade ?? '',
+    },
   };
 }
 

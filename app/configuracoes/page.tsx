@@ -25,6 +25,8 @@ interface Rascunho {
     acrescimo: string;
     empresaNome: string;
     empresaCnpj: string;
+    empresaCabecalho: string;
+    empresaCidade: string;
 }
 
 const formatarNumero = (numero: number) => String(numero).replace('.', ',');
@@ -51,7 +53,12 @@ function rascunhoParaConfig(rascunho: Rascunho): Configuracoes | string {
         diasVenceEmBreve: Number(rascunho.dias.trim()),
         descontoFrango: desconto,
         acrescimoFreteKg: acrescimo,
-        empresa: { nome: nomeEmpresa, cnpj },
+        empresa: {
+            nome: nomeEmpresa,
+            cnpj,
+            cabecalho: rascunho.empresaCabecalho.trim(),
+            cidade: rascunho.empresaCidade.trim(),
+        },
     };
 }
 
@@ -128,6 +135,8 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
         acrescimo: formatarNumero(config.acrescimoFreteKg),
         empresaNome: config.empresa.nome,
         empresaCnpj: config.empresa.cnpj,
+        empresaCabecalho: config.empresa.cabecalho,
+        empresaCidade: config.empresa.cidade,
     });
     const [salvando, setSalvando] = useState(false);
     const { podeExcluir } = useUsuario();
@@ -241,6 +250,27 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
                                 onChange={(event) => atualizar({ empresaCnpj: event.target.value })}
                             />
                             <p className={styles.dica}>Aparece como CNPJ da chave PIX no recibo.</p>
+                        </div>
+                        <div className={styles.campo}>
+                            <label className={styles.label} htmlFor="empresa-cabecalho">CABEÇALHO DO DOCUMENTO</label>
+                            <textarea
+                                id="empresa-cabecalho"
+                                className={styles.input}
+                                rows={4}
+                                value={rascunho.empresaCabecalho}
+                                onChange={(event) => atualizar({ empresaCabecalho: event.target.value })}
+                            />
+                            <p className={styles.dica}>Uma linha por linha do timbre, como B&quot;H, nome e endereço. Usado nos documentos.</p>
+                        </div>
+                        <div className={styles.campo}>
+                            <label className={styles.label} htmlFor="empresa-cidade">CIDADE</label>
+                            <input
+                                id="empresa-cidade"
+                                className={styles.input}
+                                value={rascunho.empresaCidade}
+                                onChange={(event) => atualizar({ empresaCidade: event.target.value })}
+                            />
+                            <p className={styles.dica}>Aparece na data por extenso do documento.</p>
                         </div>
                     </section>
                 )}
