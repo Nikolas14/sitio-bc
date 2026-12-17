@@ -31,13 +31,18 @@ export default function Documentos() {
   const folha = (
     <section className={styles.folha}>
       {cabecalho.map((linha, indice) => (
-        <p key={indice} className={styles.cabecalhoLinha}>{linha}</p>
+        <p
+          key={indice}
+          className={/\d/.test(linha) ? `${styles.cabecalhoLinha} ${styles.cabecalhoDetalhe}` : styles.cabecalhoLinha}
+        >
+          {linha}
+        </p>
       ))}
       <div className={styles.corpo}>{texto}</div>
-      <p className={styles.data}>{dataTexto}</p>
-      <div className={styles.assinatura}>
+      <div className={styles.rodape}>
+        <p className={styles.data}>{dataTexto}</p>
         <span className={styles.linhaAssinatura} />
-        <span>{assinadoPor}</span>
+        <p className={styles.nome}>{assinadoPor}</p>
       </div>
     </section>
   );

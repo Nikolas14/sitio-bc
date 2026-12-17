@@ -14,20 +14,36 @@
 .mainArea { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
 .previa { width: 100%; max-width: 794px; margin: 0 auto; background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, .15); }
 
-/* Folha A4 (usada na tela e na impressão) */
-.folha { width: 100%; min-height: 1123px; box-sizing: border-box; padding: 72px 80px; background: #fff; color: #000; font-family: 'Times New Roman', Times, serif; }
-.cabecalhoLinha { margin: 0; text-align: center; font-weight: 700; font-size: 16px; }
-.cabecalhoLinha:first-child { font-size: 22px; }
-.corpo { margin: 48px 0; white-space: pre-wrap; font-size: 16px; line-height: 1.7; text-align: justify; }
-.data { margin: 56px 0 0; text-align: center; font-size: 16px; }
-.assinatura { margin-top: 120px; text-align: center; font-size: 16px; }
-.linhaAssinatura { display: block; width: 60%; margin: 0 auto 8px; border-top: 1px solid #000; }
+/* Folha A4 (usada na tela e na impressão). Margens: topo e base 24mm, laterais 28mm. */
+.folha {
+  width: 100%;
+  min-height: 297mm;
+  box-sizing: border-box;
+  padding: 24mm 28mm;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+}
+/* Cabeçalho em caixa alta. Linhas com números (endereço, CEP, telefone) saem um pouco menores que o nome. */
+.cabecalhoLinha { margin: 0; text-align: center; font-weight: 700; font-size: 20px; line-height: 1.6; text-transform: uppercase; }
+.cabecalhoLinha:first-child { font-size: 28px; }
+/* Endereço, CEP e telefone: uma linha só, sem quebrar. Em caixa alta, 10px cabe nos 154mm úteis. */
+.cabecalhoDetalhe { font-size: 10px; white-space: nowrap; }
+.corpo { flex: 1; margin: 24mm 0 10mm; white-space: pre-wrap; font-size: 18px; line-height: 1.7; text-align: justify; }
+
+/* Rodapé fixo no pé da folha: data, linha de assinatura e nome */
+.rodape { margin-top: auto; padding-top: 10mm; text-align: center; font-size: 16px; page-break-inside: avoid; }
+.data { margin: 0 0 16mm; }
+.linhaAssinatura { display: block; width: 70mm; margin: 0 auto 2mm; border-top: 1px solid #000; }
+.nome { margin: 0; font-weight: 700; }
 
 .printSheet { display: none; }
 
 @media print {
+  @page { size: A4; margin: 0; }
   .screenOnly { display: none !important; }
   .printSheet { display: block; }
-  .folha { min-height: auto; padding: 0; }
-  .printSheet > .folha { page-break-after: auto; }
+  .folha { min-height: 297mm; }
 }
