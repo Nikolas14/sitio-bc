@@ -18,6 +18,10 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 
 type SortKey = keyof ITransaction | 'net_total' | 'balance';
 
+// Grupo = cliente (customer_id) + dia da venda. Venda sem cliente vinculado fica sem chave e não entra em grupo.
+const chaveGrupo = (t: ITransaction) =>
+  t.customer_id ? `${t.customer_id}|${new Date(t.created_at).toLocaleDateString('pt-BR')}` : '';
+
 const getSortValue = (t: ITransaction, key: SortKey) =>
   key === 'net_total' ? getNetTotal(t) : key === 'balance' ? getBalance(t) : t[key];
 
@@ -70,6 +74,35 @@ export default function CobrancaTable({ transactions, loading }: CobrancaTablePr
   const pageStart = (currentPage - 1) * pageSize;
   const pageData = sortedData.slice(pageStart, pageStart + pageSize);
 
+  // Cliente com mais de um cupom no mesmo dia ganha uma borda grossa à esquerda. Grupos vizinhos alternam a cor.
+  // A ordem é pela chave do grupo, para a borda não mudar ao reordenar a tabela.
+  const grupoPorChave = useMemo(() => {
+    const contagem = new Map<string, number>();
+    transactions.forEach(t => {
+      const chave = chaveGrupo(t);
+      contagem.set(chave, (contagem.get(chave) ?? 0) + 1);
+    });
+    const divididos = [...contagem.keys()]
+      .filter(chave => chave !== '' && (contagem.get(chave) ?? 0) > 1)
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    return new Map(divididos.map((chave, i) => [chave, i % 2]));
+  }, [transactions]);
+
+  const classeGrupo = (t: ITransaction) => {
+    const grupo = grupoPorChave.get(chaveGrupo(t));
+    return grupo === undefined ? '' : styles[`borda${grupo}`];
+  };
+
+  // Soma de kg por grupo, na lista filtrada (mesma base da borda). Mostrada ao passar o mouse sobre a barra.
+  const kgPorChave = useMemo(() => {
+    const soma = new Map<string, number>();
+    transactions.forEach(t => {
+      const chave = chaveGrupo(t);
+      if (chave !== '') soma.set(chave, (soma.get(chave) ?? 0) + (t.total_kg || 0));
+    });
+    return soma;
+  }, [transactions]);
+
   const requestSort = (key: SortKey) => {
     let direction: 'asc' | 'desc' = 'asc';
     if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
@@ -114,7 +147,7 @@ export default function CobrancaTable({ transactions, loading }: CobrancaTablePr
               {sortableTh('net_total', 'Total Líquido')}
               {sortableTh('balance', 'Saldo a Pagar')}
               <th>Status</th>
-              <th className="text-right">Ação</th>
+              {sortableTh('total_kg', 'Kg')}
             </tr>
           </thead>
           <tbody>
@@ -124,10 +157,19 @@ export default function CobrancaTable({ transactions, loading }: CobrancaTablePr
               pageData.map(t => (
                 <tr
                   key={t.id}
-                  className={styles.tableRow}
+                  className={`${styles.tableRow} ${classeGrupo(t)}`}
                   onClick={() => router.push(`/cobranca/${t.id}`)}
                 >
-                  <td className={styles.serial}>#{t.serial_number}</td>
+                  <td className={styles.serial}>
+                    #{t.serial_number}
+                    {grupoPorChave.has(chaveGrupo(t)) && (
+                      <span className={styles.marcador}>
+                        <span className={styles.tooltip}>
+                          Total do cliente no dia: {(kgPorChave.get(chaveGrupo(t)) ?? 0).toFixed(2)} kg
+                        </span>
+                      </span>
+                    )}
+                  </td>
                   <td className={styles.customer}>{t.customer_vendor}</td>
                   <td className={styles.date}>{new Date(t.created_at).toLocaleDateString('pt-BR')}</td>
                   <td className={`${styles.price} ${styles.netPrice}`}>{brl.format(getNetTotal(t))}</td>
@@ -139,17 +181,7 @@ export default function CobrancaTable({ transactions, loading }: CobrancaTablePr
                       {t.status || 'PENDENTE'}
                     </span>
                   </td>
-                  <td className="text-right">
-                    <button
-                      className={styles.actionBtn}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push(`/cobranca/${t.id}`);
-                      }}
-                    >
-                      Gerenciar
-                    </button>
-                  </td>
+                  <td className={styles.kg}>{(t.total_kg || 0).toFixed(2)} kg</td>
                 </tr>
               ))
             )}
