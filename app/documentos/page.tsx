@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import HeaderPadrao from '@/components/HeaderPadrao/HeaderPadrao';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
 import { useConfiguracoes } from '@/hooks/useConfiguracoes';
@@ -8,12 +8,58 @@ import { todayISO } from '@/utils/dates';
 import { dataPorExtenso, linhasDoCabecalho } from '@/utils/documentos';
 import styles from './page.module.css';
 
+// Assinante e texto ficam neste navegador, para não digitar de novo a cada documento. A data não é guardada.
+const CHAVE_RASCUNHO = 'documentos-timbrados:rascunho';
+
+interface Rascunho {
+  assinadoPor: string;
+  texto: string;
+}
+
+function lerRascunho(): Rascunho {
+  try {
+    const guardado = window.localStorage.getItem(CHAVE_RASCUNHO);
+    const valor: unknown = guardado ? JSON.parse(guardado) : null;
+    const campos = (valor ?? {}) as Partial<Rascunho>;
+    return {
+      assinadoPor: typeof campos.assinadoPor === 'string' ? campos.assinadoPor : '',
+      texto: typeof campos.texto === 'string' ? campos.texto : '',
+    };
+  } catch {
+    return { assinadoPor: '', texto: '' };
+  }
+}
+
+function gravarRascunho(rascunho: Rascunho) {
+  try {
+    window.localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(rascunho));
+  } catch {
+    // Sem armazenamento disponível, o rascunho vale só enquanto a página estiver aberta.
+  }
+}
+
 export default function Documentos() {
   const { config } = useConfiguracoes();
   const [assinadoPor, setAssinadoPor] = useState('');
   const [data, setData] = useState(todayISO);
   const [texto, setTexto] = useState('');
   const [imprimindo, setImprimindo] = useState(false);
+  // O texto da folha é editado direto no DOM; o ref permite preencher o que foi guardado ao abrir a página.
+  const corpoRef = useRef<HTMLDivElement>(null);
+
+  // Ao abrir, carrega o rascunho guardado.
+  useEffect(() => {
+    let ativo = true;
+    Promise.resolve(lerRascunho()).then((rascunho) => {
+      if (!ativo) return;
+      setAssinadoPor(rascunho.assinadoPor);
+      setTexto(rascunho.texto);
+      if (corpoRef.current) corpoRef.current.innerText = rascunho.texto;
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const cabecalho = linhasDoCabecalho(config?.empresa.cabecalho ?? '');
   // Com a data apagada no campo, a folha fica sem data em vez de sair "NaN".
@@ -28,7 +74,25 @@ export default function Documentos() {
     return () => window.removeEventListener('afterprint', reset);
   }, [imprimindo]);
 
-  const folha = (
+  const alterarAssinado = (novo: string) => {
+    setAssinadoPor(novo);
+    gravarRascunho({ assinadoPor: novo, texto });
+  };
+
+  const alterarTexto = (novo: string) => {
+    setTexto(novo);
+    gravarRascunho({ assinadoPor, texto: novo });
+  };
+
+  // Cola só o texto puro, sem a formatação de origem (fonte, tamanho e cor de outro documento).
+  const colarTextoPuro = (event: ClipboardEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+    alterarTexto(event.currentTarget.innerText);
+  };
+
+  // Na tela, o texto é editado direto na folha. Na impressão, é só o texto guardado.
+  const montarFolha = (editavel: boolean) => (
     <section className={styles.folha}>
       {cabecalho.map((linha, indice) => (
         <p
@@ -38,7 +102,19 @@ export default function Documentos() {
           {linha}
         </p>
       ))}
-      <div className={styles.corpo}>{texto}</div>
+      {editavel ? (
+        <div
+          ref={corpoRef}
+          className={`${styles.corpo} ${styles.corpoEditavel}`}
+          contentEditable
+          suppressContentEditableWarning
+          data-placeholder="Cole ou digite o texto do documento aqui"
+          onInput={(event) => alterarTexto(event.currentTarget.innerText)}
+          onPaste={colarTextoPuro}
+        />
+      ) : (
+        <div className={styles.corpo}>{texto}</div>
+      )}
       <div className={styles.rodape}>
         <p className={styles.data}>{dataTexto}</p>
         <span className={styles.linhaAssinatura} />
@@ -60,7 +136,7 @@ export default function Documentos() {
                 id="assinado-por"
                 className={styles.input}
                 value={assinadoPor}
-                onChange={(event) => setAssinadoPor(event.target.value.toUpperCase())}
+                onChange={(event) => alterarAssinado(event.target.value.toUpperCase())}
               />
             </div>
 
@@ -90,22 +166,15 @@ export default function Documentos() {
             </p>
           )}
 
-          <div className={styles.campo}>
-            <label className={styles.label} htmlFor="texto-documento">Texto do documento</label>
-            <textarea
-              id="texto-documento"
-              className={styles.textarea}
-              value={texto}
-              onChange={(event) => setTexto(event.target.value)}
-            />
-            <p className={styles.dica}>O texto não é salvo. Ele só aparece na folha impressa.</p>
-          </div>
+          <p className={styles.dica}>
+            Clique no texto da folha para colar ou digitar. O assinante e o texto ficam guardados neste navegador; a data não.
+          </p>
 
-          <div className={styles.previa}>{folha}</div>
+          <div className={styles.previa}>{montarFolha(true)}</div>
         </Main>
       </PageLayout>
 
-      {imprimindo && <div className={styles.printSheet}>{folha}</div>}
+      {imprimindo && <div className={styles.printSheet}>{montarFolha(false)}</div>}
     </>
   );
 }
