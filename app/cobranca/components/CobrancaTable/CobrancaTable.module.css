@@ -52,6 +52,39 @@
   background: #f8fafc;
 }
 
+/* BORDA DE AGRUPAMENTO: cupons do mesmo cliente. Grupos vizinhos alternam a cor (ver CobrancaTable.tsx). */
+/* Precisa ficar em td:first-child, porque com border-collapse: separate a borda da linha (tr) não aparece. */
+.table tr.borda0 > td:first-child { border-left: 10px solid #2563eb; position: relative; }
+.table tr.borda1 > td:first-child { border-left: 10px solid #f97316; position: relative; }
+
+/* Área sobre a barra: ao passar o mouse, mostra a soma de kg do cliente */
+.marcador {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10px;
+  width: 10px;
+}
+
+.tooltip {
+  display: none;
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  background: #0f172a;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.marcador:hover .tooltip { display: block; }
+
 .sortableHeader:focus-visible {
   outline: 2px solid #94a3b8;
   outline-offset: -2px;
@@ -85,21 +118,7 @@
 .customer { font-weight: 800; text-transform: uppercase; color: #1e293b; }
 .price { font-weight: 900; font-family: monospace; color: #0f172a; white-space: nowrap; }
 
-.actionBtn {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  padding: 6px 12px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.actionBtn:hover {
-  background: #e2e8f0;
-}
+.kg { font-family: monospace; font-weight: 700; color: #334155; white-space: nowrap; }
 
 .loading, .empty {
   padding: 40px;
