@@ -31,3 +31,9 @@ main {
 button, input, select, textarea {
   font-family: inherit;
 }
+
+/* Padrão: todo texto digitado aparece em maiúsculas. Só muda a exibição, o valor salvo não muda.
+   Exceção (ex.: chave Pix) entra com a classe noCaps, que tem prioridade sobre este seletor. */
+input, textarea {
+  text-transform: uppercase;
+}

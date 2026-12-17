@@ -70,15 +70,19 @@ export const ControlPanel = ({
 
     const [valorRecebido, setValorRecebido] = useState('');
 
+    // Saldo em aberto: é o valor da nota enquanto não houve pagamento parcial
+    const saldo = Number(financial.remaining.toFixed(2));
+
+    // Preenche o campo com o saldo; o mesmo valor vai para o registro do pagamento
+    useEffect(() => {
+        if (trans.status !== 'COBRADO' || saldo <= 0) return;
+        setValorRecebido(String(saldo));
+        setNewPayment(saldo);
+    }, [saldo, trans.status]);
+
     const handleTaxShortcut = () => {
         const calculatedTax = Number(trans.total_price) * 0.10;
         setTax(calculatedTax);
-    };
-
-    // Limpa o campo só quando o pagamento foi salvo; se falhar, o valor digitado fica para tentar de novo
-    const handleRegistrarPagamento = async () => {
-        const ok = await onRegistrarPagamento();
-        if (ok) setValorRecebido('');
     };
 
     return (
@@ -178,7 +182,7 @@ export const ControlPanel = ({
                                 setNewPayment(Number(e.target.value));
                             }}
                         />
-                        <button className={styles.btnConfirm} onClick={handleRegistrarPagamento} disabled={loading}>
+                        <button className={styles.btnConfirm} onClick={onRegistrarPagamento} disabled={loading}>
                             Confirmar
                         </button>
                     </div>

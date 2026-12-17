@@ -159,7 +159,7 @@ export default function GerenciadorClientes() {
                                     value={manager.formData.notes}
                                     onChange={(event) => manager.setFormData({ ...manager.formData, notes: event.target.value })}
                                     placeholder="Informações adicionais"
-                                    rows={3}
+                                    rows={2}
                                 />
                             </div>
                         </div>
