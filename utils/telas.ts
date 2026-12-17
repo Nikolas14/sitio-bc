@@ -6,6 +6,7 @@ export const TELAS: { chave: TelaChave; titulo: string; secao: string; rotas: st
   { chave: 'entrada', titulo: 'Entrada de Carga', secao: 'Operação do dia', rotas: ['/mov/entrada'] },
   { chave: 'cobranca', titulo: 'Cobrança', secao: 'Operação do dia', rotas: ['/cobranca'] },
   { chave: 'contas_pagar', titulo: 'Boletos', secao: 'Contas a pagar', rotas: ['/contas-pagar'] },
+  { chave: 'documentos', titulo: 'Documentos', secao: 'Contas a pagar', rotas: ['/documentos'] },
   { chave: 'func_chamada', titulo: 'Lista de chamada', secao: 'Funcionários', rotas: ['/funcionarios/lista-chamada'] },
   { chave: 'func_frequencia', titulo: 'Frequência', secao: 'Funcionários', rotas: ['/funcionarios/frequencia'] },
   { chave: 'func_historico', titulo: 'Histórico de frequência', secao: 'Funcionários', rotas: ['/funcionarios/historico'] },

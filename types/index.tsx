@@ -127,7 +127,7 @@ export interface IBoleto {
 
 // 4. Usuários e permissões
 export type TelaChave =
-  | 'venda' | 'entrada' | 'cobranca' | 'contas_pagar'
+  | 'venda' | 'entrada' | 'cobranca' | 'contas_pagar' | 'documentos'
   | 'func_chamada' | 'func_frequencia' | 'func_historico' | 'func_sorteio'
   | 'saldo' | 'estoque' | 'estoque_detalhado'
   | 'projecao' | 'projecao_lista' | 'projecao_imprimir'

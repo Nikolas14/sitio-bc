@@ -1,0 +1,33 @@
+/* Tela */
+.sidebarBody { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.sidebarBottom { display: flex; flex-direction: column; gap: 10px; padding: 16px; margin-top: auto; }
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
+.input, .textarea { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; box-sizing: border-box; font: inherit; }
+.textarea { resize: vertical; min-height: 140px; white-space: pre-wrap; }
+.input:focus, .textarea:focus { outline: none; border-color: #3b82f6; background: white; }
+.dica { font-size: 12px; color: #64748b; margin: 0; }
+.aviso { padding: 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 13px; }
+.btnPrimary { width: 100%; background: #0f172a; color: white; border: 0; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.btnPrimary:disabled { opacity: .6; cursor: default; }
+
+.mainArea { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+.previa { width: 100%; max-width: 794px; margin: 0 auto; background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, .15); }
+
+/* Folha A4 (usada na tela e na impressão) */
+.folha { width: 100%; min-height: 1123px; box-sizing: border-box; padding: 72px 80px; background: #fff; color: #000; font-family: 'Times New Roman', Times, serif; }
+.cabecalhoLinha { margin: 0; text-align: center; font-weight: 700; font-size: 16px; }
+.cabecalhoLinha:first-child { font-size: 22px; }
+.corpo { margin: 48px 0; white-space: pre-wrap; font-size: 16px; line-height: 1.7; text-align: justify; }
+.data { margin: 56px 0 0; text-align: center; font-size: 16px; }
+.assinatura { margin-top: 120px; text-align: center; font-size: 16px; }
+.linhaAssinatura { display: block; width: 60%; margin: 0 auto 8px; border-top: 1px solid #000; }
+
+.printSheet { display: none; }
+
+@media print {
+  .screenOnly { display: none !important; }
+  .printSheet { display: block; }
+  .folha { min-height: auto; padding: 0; }
+  .printSheet > .folha { page-break-after: auto; }
+}
