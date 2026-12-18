@@ -2,6 +2,7 @@
 --   frango / boi = em quais abates a pessoa está na lista da semana
 --   confirmed    = está na lista da semana (vai em pelo menos um abate)
 --   present_frango / present_boi = quem realmente foi em cada abate: true (presente), false (falta), null (ainda não lançado)
+--   extra        = valor extra da semana, somado ao total da pessoa (pode ser negativo); 0 = nenhum
 -- Uma linha por funcionário e por semana (work_date = segunda-feira). Sem linha = não está na lista e sem lançamento.
 
 create table if not exists public."ESTOQUE_employee_attendance" (
@@ -25,7 +26,8 @@ alter table public."ESTOQUE_employee_attendance"
   add column if not exists boi boolean not null default false,
   add column if not exists received_chicken boolean not null default false,
   add column if not exists present_frango boolean,
-  add column if not exists present_boi boolean;
+  add column if not exists present_boi boolean,
+  add column if not exists extra numeric not null default 0;
 
 -- Bases com a presença única (present) passam a ter presença por abate.
 do $$

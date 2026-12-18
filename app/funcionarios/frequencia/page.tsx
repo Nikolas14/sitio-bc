@@ -5,7 +5,7 @@ import HeaderInput from '@/components/HeaderInput/HeaderInput';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
 import { useToast } from '@/components/Toast/Toast';
 import { useEmployeeManager } from '@/hooks/useEmployeeManager';
-import { fetchAttendanceWeek, fetchUltimaData, useAttendanceDay, type AttendanceWeekRow } from '@/hooks/useAttendance';
+import { fetchUltimaData, useAttendanceDay } from '@/hooks/useAttendance';
 import type { AbateKind } from '@/hooks/useConfirmationList';
 import { addDays, formatLongDate, formatShortDate, mondayOf, todayISO } from '@/utils/dates';
 import { calcularPagamento, formatReais, parseValor } from '@/utils/diarias';
@@ -15,9 +15,6 @@ import styles from '../funcionarios.module.css';
 
 // Cada página impressa tem 26 linhas: é o que cabe numa A4 com o cabeçalho. Com 30, a tabela transborda e gera páginas em branco.
 const PRINT_ROWS_PER_PAGE = 26;
-
-// P = presente, F = falta. Presença sem lançamento conta como presente (quem está na lista).
-const marcaDoAbate = (presente: boolean | null) => (presente === false ? 'F' : 'P');
 
 const ROTULO_ABATE: Record<AbateKind, string> = { frango: 'Frango', boi: 'Boi' };
 
@@ -49,9 +46,23 @@ export default function FrequenciaFuncionarios() {
     // Diárias vêm das configurações.
     const valores = { frango: config?.diariaFrango ?? 0, boi: config?.diariaBoi ?? 0 };
 
-    // Extras por funcionário, digitados na hora. Não são gravados. Somam ao total, presente ou não.
-    const [extras, setExtras] = useState<Record<string, string>>({});
-    const extraDe = (employeeId: string) => parseValor(extras[employeeId] ?? '', true) ?? 0;
+    // Extras da semana, gravados com o botão Salvar frequência. Somam ao total, presente ou não.
+    const extraDe = (employeeId: string) => attendance.entryOf(employeeId).extra;
+    // Texto digitado no campo Extra. Vale só para a semana em que foi digitado; nas outras, mostra o valor gravado.
+    const [extrasDigitados, setExtrasDigitados] = useState<{ semana: string; textos: Record<string, string> }>({ semana: '', textos: {} });
+    const extraTextoDe = (employeeId: string) => {
+        if (extrasDigitados.semana === semanaInicio && employeeId in extrasDigitados.textos) return extrasDigitados.textos[employeeId];
+        const valor = extraDe(employeeId);
+        return valor === 0 ? '' : valor.toFixed(2).replace('.', ',');
+    };
+    // Texto inválido conta como 0, igual ao total da tela. O campo fica vermelho para avisar.
+    const digitarExtra = (employeeId: string, texto: string) => {
+        setExtrasDigitados((atual) => ({
+            semana: semanaInicio,
+            textos: { ...(atual.semana === semanaInicio ? atual.textos : {}), [employeeId]: texto },
+        }));
+        attendance.setExtra(employeeId, parseValor(texto, true) ?? 0);
+    };
 
     // Presença em cada abate. Quem não está na lista daquele abate não entra na conta.
     const foiEm = (employeeId: string) => ({
@@ -74,37 +85,8 @@ export default function FrequenciaFuncionarios() {
 
     const rows = manager.filteredEmployees.filter((employee) => attendance.entryOf(employee.id).confirmed);
 
-    // Impressão: pagamento da semana ou frequência da semana. Uma por vez.
-    const [impressao, setImpressao] = useState<'pagamento' | 'semana' | null>(null);
-    const [semanaImpressa, setSemanaImpressa] = useState<AttendanceWeekRow[]>([]);
-
-    // Uma linha por pessoa da lista da semana, com a marca de cada abate: P = presente, F = falta, — = não foi escalada.
-    const linhasDaSemana = manager.employees.flatMap((employee) => {
-        const row = semanaImpressa.find((r) => r.employee_id === employee.id && r.confirmed);
-        if (!row) return [];
-        const frango = row.frango ? marcaDoAbate(row.present_frango) : '—';
-        const boi = row.boi ? marcaDoAbate(row.present_boi) : '—';
-        const presencas = [frango, boi].filter((marca) => marca === 'P').length;
-        return [{ employee, frango, boi, presencas }];
-    });
-    const semanaPages = Array.from(
-        { length: Math.max(1, Math.ceil(linhasDaSemana.length / PRINT_ROWS_PER_PAGE)) },
-        (_, pageIndex) => Array.from(
-            { length: PRINT_ROWS_PER_PAGE },
-            (__, rowIndex) => linhasDaSemana[pageIndex * PRINT_ROWS_PER_PAGE + rowIndex] ?? null,
-        ),
-    );
-
-    // A semana é buscada na hora de imprimir, para pegar o que foi salvo nos dias.
-    const imprimirSemana = async () => {
-        const rows = await fetchAttendanceWeek(semanaInicio);
-        if (rows === null) {
-            toast.error('Erro ao carregar a semana para impressão');
-            return;
-        }
-        setSemanaImpressa(rows);
-        setImpressao('semana');
-    };
+    // Impressão do pagamento da semana.
+    const [imprimindo, setImprimindo] = useState(false);
 
     // Quem foi em pelo menos um abate. Quem faltou nos dois não entra no relatório.
     const printLinhas = onList.flatMap((employee) => {
@@ -148,12 +130,12 @@ export default function FrequenciaFuncionarios() {
     );
 
     useEffect(() => {
-        if (!impressao) return;
-        const reset = () => setImpressao(null);
+        if (!imprimindo) return;
+        const reset = () => setImprimindo(false);
         window.addEventListener('afterprint', reset);
         window.print();
         return () => window.removeEventListener('afterprint', reset);
-    }, [impressao]);
+    }, [imprimindo]);
 
     const handleSave = async () => {
         const saveError = await attendance.save();
@@ -236,10 +218,7 @@ export default function FrequenciaFuncionarios() {
                     <button type="button" className={styles.btnPrimary} onClick={handleSave} disabled={attendance.loading || attendance.saving}>
                         {attendance.saving ? 'Salvando...' : 'Salvar frequência'}
                     </button>
-                    <button type="button" className={styles.btnPrintWide} onClick={imprimirSemana}>
-                        Imprimir frequência da semana
-                    </button>
-                    <button type="button" className={styles.btnPrintWide} onClick={() => setImpressao('pagamento')} disabled={onList.length === 0}>
+                    <button type="button" className={styles.btnPrintWide} onClick={() => setImprimindo(true)} disabled={onList.length === 0}>
                         Imprimir pagamento da semana
                     </button>
                 </div>
@@ -265,7 +244,7 @@ export default function FrequenciaFuncionarios() {
                                 const entry = attendance.entryOf(employee.id);
                                 const foi = foiEm(employee.id);
                                 const pagamento = pagamentoDe(employee.id);
-                                const extraTexto = extras[employee.id] ?? '';
+                                const extraTexto = extraTextoDe(employee.id);
                                 const extraValido = parseValor(extraTexto, true) !== undefined;
                                 return (
                                     <div key={employee.id} className={styles.rollRow}>
@@ -284,7 +263,7 @@ export default function FrequenciaFuncionarios() {
                                                     placeholder="0,00"
                                                     className={`${styles.extraInput} ${extraValido ? '' : styles.extraInputInvalid}`}
                                                     value={extraTexto}
-                                                    onChange={(e) => setExtras((prev) => ({ ...prev, [employee.id]: e.target.value }))}
+                                                    onChange={(e) => digitarExtra(employee.id, e.target.value)}
                                                 />
                                             </label>
                                             {(foi.frango || foi.boi || pagamento.extra !== 0) && (
@@ -326,7 +305,7 @@ export default function FrequenciaFuncionarios() {
             </Main>
         </PageLayout>
 
-        {impressao === 'pagamento' && (
+        {imprimindo && (
         <div className={styles.printSheet}>
             {printPages.map((paginaLinhas, pageIndex) => (
                 <section key={pageIndex} className={styles.printPage}>
@@ -353,44 +332,6 @@ export default function FrequenciaFuncionarios() {
                                     </tr>
                                 );
                             })}
-                        </tbody>
-                    </table>
-                </section>
-            ))}
-        </div>
-        )}
-
-        {impressao === 'semana' && (
-        <div className={styles.printSheet}>
-            {semanaPages.map((paginaLinhas, pageIndex) => (
-                <section key={pageIndex} className={styles.printPage}>
-                    <h1 className={styles.printTitle}>Frequência · Semana</h1>
-                    <p className={styles.printMeta}>
-                        Semana de {formatShortDate(semanaInicio)} a {formatShortDate(semanaFim)} · Página {pageIndex + 1} de {semanaPages.length} · Pessoas: {linhasDaSemana.length}
-                    </p>
-                    <p className={styles.printMeta}>
-                        P = presente · F = falta · — = não estava neste abate
-                    </p>
-                    <table className={`${styles.printTable} ${styles.printReport} ${styles.printWeek}`}>
-                        <thead>
-                            <tr>
-                                <th>Nº</th>
-                                <th>Nome</th>
-                                <th className={styles.printCentro}>Frango</th>
-                                <th className={styles.printCentro}>Boi</th>
-                                <th className={styles.printCentro}>Presenças</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {paginaLinhas.map((linha, rowIndex) => (
-                                <tr key={rowIndex}>
-                                    <td>{linha ? pageIndex * PRINT_ROWS_PER_PAGE + rowIndex + 1 : ''}</td>
-                                    <td>{linha?.employee.name ?? ''}</td>
-                                    <td className={styles.printCentro}>{linha?.frango ?? ''}</td>
-                                    <td className={styles.printCentro}>{linha?.boi ?? ''}</td>
-                                    <td className={styles.printCentro}>{linha ? linha.presencas : ''}</td>
-                                </tr>
-                            ))}
                         </tbody>
                     </table>
                 </section>

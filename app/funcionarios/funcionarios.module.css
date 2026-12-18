@@ -136,11 +136,6 @@
     .printReport th:nth-child(4), .printReport td:nth-child(4) { width: 18%; }
     .printReport th:nth-child(6), .printReport td:nth-child(6) { width: 14%; }
     .printReport th:nth-child(7), .printReport td:nth-child(7) { width: 14%; }
-    .printCentro { text-align: center; }
-    /* Lista semanal: Nome, sete dias e total de dias. */
-    .printWeek th:nth-child(2), .printWeek td:nth-child(2) { width: 26%; }
-    .printWeek th:nth-child(n+3):nth-child(-n+9), .printWeek td:nth-child(n+3):nth-child(-n+9) { width: 8.5%; }
-    .printWeek th:nth-child(10), .printWeek td:nth-child(10) { width: 8%; }
 }
 
 @media print {

@@ -102,7 +102,8 @@ export function useConfirmationList(workDate: string | null) {
             .eq('work_date', workDate)
             .eq('confirmed', false)
             .is('present_frango', null)
-            .is('present_boi', null);
+            .is('present_boi', null)
+            .eq('extra', 0);
         return deleteError?.message ?? null;
     };
 
@@ -156,7 +157,8 @@ export function useConfirmationList(workDate: string | null) {
                 .eq('work_date', workDate)
                 .eq('confirmed', false)
                 .is('present_frango', null)
-                .is('present_boi', null);
+                .is('present_boi', null)
+                .eq('extra', 0);
             return deleteError?.message ?? null;
         });
 
