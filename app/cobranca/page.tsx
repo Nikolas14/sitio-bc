@@ -19,7 +19,6 @@ const STATUS_LIST = STATUS_COBRANCA;
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function ListaCobrancasPage() {
-  const { transactions, loading, error, refresh } = useCobrancas();
   // Filtros ficam salvos: ao voltar de uma transação, a lista continua do mesmo jeito.
   const [searchTerm, setSearchTerm] = usePersistedState('sitio-bc:cobranca-busca', '');
   const [selectedStatus, setSelectedStatus] = usePersistedState<string[]>('sitio-bc:cobranca-status', []);
@@ -34,6 +33,9 @@ export default function ListaCobrancasPage() {
   // Selecionar CONCLUIDO no filtro de status vence o "ocultar concluídos".
   const concludedHidden = hideConcluded && !selectedStatus.includes('CONCLUIDO');
 
+  // Com "ocultar" ligado, concluídas nem são baixadas; trocar o filtro refaz a consulta.
+  const { transactions, concludedCount, loading, error, refresh } = useCobrancas(concludedHidden);
+
   const filteredTransactions = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return transactions.filter(t => {
@@ -47,11 +49,6 @@ export default function ListaCobrancasPage() {
       return matchStatus && matchConcluded && matchSearch;
     });
   }, [transactions, selectedStatus, searchTerm, concludedHidden]);
-
-  const concludedCount = useMemo(
-    () => transactions.filter(t => t.status === 'CONCLUIDO').length,
-    [transactions]
-  );
 
   // Soma do que ainda falta entrar no caixa. Usa todas as cobranças (não só as filtradas) e ignora as concluídas.
   const openBalance = useMemo(() => {
