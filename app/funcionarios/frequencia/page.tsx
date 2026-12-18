@@ -46,13 +46,8 @@ export default function FrequenciaFuncionarios() {
         };
     }, []);
 
-    // Valores das diárias digitados na hora. Não são gravados.
-    const [textoFrango, setTextoFrango] = useState('');
-    const [textoBoi, setTextoBoi] = useState('');
-    const valorFrango = parseValor(textoFrango);
-    const valorBoi = parseValor(textoBoi);
-    const diariasValidas = valorFrango !== undefined && valorBoi !== undefined;
-    const valores = { frango: valorFrango ?? 0, boi: valorBoi ?? 0 };
+    // Diárias vêm das configurações.
+    const valores = { frango: config?.diariaFrango ?? 0, boi: config?.diariaBoi ?? 0 };
 
     // Extras por funcionário, digitados na hora. Não são gravados. Somam ao total, presente ou não.
     const [extras, setExtras] = useState<Record<string, string>>({});
@@ -224,35 +219,6 @@ export default function FrequenciaFuncionarios() {
                         />
                         <span className={styles.fieldLabel}>De {formatShortDate(semanaInicio)} a {formatShortDate(semanaFim)}</span>
                         <span className={styles.fieldLabel}>Tem na semana: {abatesDaSemana}</span>
-                    </div>
-
-                    <div>
-                        <span className={styles.fieldLabel}>Valor da diária (R$)</span>
-                        <div className={styles.diariaGrid}>
-                            <label className={styles.diariaField}>
-                                <span className={styles.fieldLabel}>Frango</span>
-                                <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    placeholder="0,00"
-                                    className={styles.diariaInput}
-                                    value={textoFrango}
-                                    onChange={(e) => setTextoFrango(e.target.value)}
-                                />
-                            </label>
-                            <label className={styles.diariaField}>
-                                <span className={styles.fieldLabel}>Boi</span>
-                                <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    placeholder="0,00"
-                                    className={styles.diariaInput}
-                                    value={textoBoi}
-                                    onChange={(e) => setTextoBoi(e.target.value)}
-                                />
-                            </label>
-                        </div>
-                        {!diariasValidas && <span className={styles.diariaError}>Use números, por exemplo 150,00.</span>}
                     </div>
 
                     <div className={styles.summaryBox}>
