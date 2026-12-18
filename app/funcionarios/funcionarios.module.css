@@ -124,7 +124,7 @@
     .printTable { width: 100%; border-collapse: collapse; font-size: 15px; }
     .printTable th, .printTable td { border: 1px solid #000; padding: 2px 6px; text-align: left; }
     .printTable th { font-size: 12px; }
-    .printTable td { height: 7.8mm; }
+    .printTable td { height: 6.8mm; }
     .printTable th:first-child, .printTable td:first-child { width: 40px; }
     .printCol { width: 22%; }
     .printReport { font-size: 10px; }

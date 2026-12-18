@@ -15,11 +15,10 @@ import styles from '../funcionarios.module.css';
 
 const NO_KINDS: AbateKinds = { frango: false, boi: false };
 
-type PrintKind = 'todos' | AbateKind;
-// 26 linhas cabem numa A4 com o cabeçalho; com 30 a tabela transborda e gera páginas em branco.
-const PRINT_ROWS_PER_PAGE = 26;
+type PrintKind = AbateKind;
+// 30 linhas cabem numa A4 com o cabeçalho, com a altura de linha do funcionarios.module.css (6,8 mm).
+const PRINT_ROWS_PER_PAGE = 30;
 const PRINT_TITLES: Record<PrintKind, string> = {
-    todos: 'Todos os abates',
     frango: 'Dia do frango',
     boi: 'Dia do boi',
 };
@@ -116,13 +115,10 @@ export default function ListaChamadaFuncionarios() {
 
     // Impressão: a folha fica no DOM (escondida na tela) e o print usa só a lista escolhida.
     const [printKind, setPrintKind] = useState<PrintKind | null>(null);
-    const printRows = confirmed.filter((employee) => {
-        const kind = printKind ?? 'todos';
-        return kind === 'todos' || list.kindsOf(employee.id)[kind];
-    });
+    const printRows = printKind ? confirmed.filter((employee) => list.kindsOf(employee.id)[printKind]) : [];
 
-    // Cada página impressa tem 26 linhas; as que faltam ficam em branco.
-    const printActive: PrintKind = printKind ?? 'todos';
+    // Cada página impressa tem 30 linhas; as que faltam ficam em branco.
+    const printActive: PrintKind = printKind ?? 'frango';
     const printPages = Array.from(
         { length: Math.max(1, Math.ceil(printRows.length / PRINT_ROWS_PER_PAGE)) },
         (_, pageIndex) => Array.from(
@@ -272,9 +268,6 @@ export default function ListaChamadaFuncionarios() {
                     </p>
 
                     <div className={styles.printBar}>
-                        <button type="button" className={styles.btnPrint} onClick={() => setPrintKind('todos')} disabled={confirmed.length === 0}>
-                            Imprimir tudo
-                        </button>
                         <button type="button" className={styles.btnPrint} onClick={() => setPrintKind('frango')} disabled={frangoCount === 0}>
                             Imprimir frango
                         </button>
