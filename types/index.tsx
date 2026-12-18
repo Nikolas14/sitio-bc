@@ -50,6 +50,7 @@ export interface IAttendance {
   received_chicken: boolean; // recebeu o frango (só faz sentido para quem foi no frango)
   present_frango: boolean | null; // foi no abate do frango; null = ainda não lançado
   present_boi: boolean | null; // foi no abate do boi; null = ainda não lançado
+  extra: number; // valor extra da semana, somado ao total (pode ser negativo); 0 = nenhum
   created_at?: string;
 }
 
