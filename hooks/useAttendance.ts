@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/api/supabase';
 import { IAttendance } from '@/types';
-import { addDays } from '@/utils/dates';
 import type { AbateKind } from '@/hooks/useConfirmationList';
 
 type AttendanceRow = Pick<
     IAttendance,
-    'id' | 'employee_id' | 'confirmed' | 'frango' | 'boi' | 'received_chicken' | 'present_frango' | 'present_boi'
+    'id' | 'employee_id' | 'confirmed' | 'frango' | 'boi' | 'received_chicken' | 'present_frango' | 'present_boi' | 'extra'
 >;
 export interface AttendanceEntry {
   confirmed: boolean; // vai em pelo menos um abate (vem da lista de chamada)
@@ -15,6 +14,7 @@ export interface AttendanceEntry {
   receivedChicken: boolean; // recebeu o frango
   presentFrango: boolean | null; // foi no frango; null = ainda não lançado
   presentBoi: boolean | null; // foi no boi; null = ainda não lançado
+  extra: number; // valor extra da semana (pode ser negativo); 0 = nenhum
 }
 
 export interface SemanaAbates {
@@ -29,8 +29,10 @@ const EMPTY: AttendanceEntry = {
   receivedChicken: false,
   presentFrango: null,
   presentBoi: null,
+  extra: 0,
 };
-const isEmpty = (entry: AttendanceEntry) => !entry.confirmed && entry.presentFrango === null && entry.presentBoi === null;
+const isEmpty = (entry: AttendanceEntry) =>
+  !entry.confirmed && entry.presentFrango === null && entry.presentBoi === null && entry.extra === 0;
 
 // Campo do rascunho que guarda a presença de cada abate.
 const CAMPO_PRESENTE: Record<AbateKind, 'presentFrango' | 'presentBoi'> = { frango: 'presentFrango', boi: 'presentBoi' };
@@ -55,7 +57,7 @@ export function useAttendanceDay(workDate: string | null) {
         const [pessoas, dia] = await Promise.all([
             supabase
                 .from('ESTOQUE_employee_attendance')
-                .select('id, employee_id, confirmed, frango, boi, received_chicken, present_frango, present_boi')
+                .select('id, employee_id, confirmed, frango, boi, received_chicken, present_frango, present_boi, extra')
                 .eq('work_date', workDate),
             supabase.from('ESTOQUE_abate_day').select('frango, boi').eq('work_date', workDate).maybeSingle(),
         ]);
@@ -78,6 +80,7 @@ export function useAttendanceDay(workDate: string | null) {
                     receivedChicken: row.received_chicken,
                     presentFrango: row.present_frango,
                     presentBoi: row.present_boi,
+                    extra: row.extra,
                 },
             ])));
         }
@@ -111,6 +114,14 @@ export function useAttendanceDay(workDate: string | null) {
             // Quem faltou no frango não recebe frango.
             const receivedChicken = kind === 'frango' && next === false ? false : current.receivedChicken;
             return { ...prev, [employeeId]: { ...current, [campo]: next, receivedChicken } };
+        });
+    };
+
+    // Valor extra da semana. Vai para o banco com o botão Salvar frequência.
+    const setExtra = (employeeId: string, value: number) => {
+        setDraft((prev) => {
+            const current = prev[employeeId] ?? EMPTY;
+            return { ...prev, [employeeId]: { ...current, extra: value } };
         });
     };
 
@@ -149,6 +160,7 @@ export function useAttendanceDay(workDate: string | null) {
                 received_chicken: entry.receivedChicken,
                 present_frango: entry.presentFrango,
                 present_boi: entry.presentBoi,
+                extra: entry.extra,
             }));
 
         const removeIds = savedRows
@@ -181,7 +193,7 @@ export function useAttendanceDay(workDate: string | null) {
         return null;
     };
 
-    return { semana, loading, saving, error, entryOf, presentOf, setPresent, setReceivedChicken, save };
+    return { semana, loading, saving, error, entryOf, presentOf, setPresent, setExtra, setReceivedChicken, save };
 }
 
 export type AttendanceHistoryRow = Pick<
@@ -227,16 +239,6 @@ export function useEmployeeAttendance(employeeId: string | null) {
     return { rows: employeeId ? rows : [], loading, error };
 }
 
-export interface AttendanceWeekRow {
-  employee_id: string;
-  work_date: string;
-  confirmed: boolean;
-  frango: boolean;
-  boi: boolean;
-  present_frango: boolean | null;
-  present_boi: boolean | null;
-}
-
 /** Segunda-feira (YYYY-MM-DD) da semana mais recente já gravada. Null se não houver nenhuma ou a consulta falhar. */
 export async function fetchUltimaData(): Promise<string | null> {
     const { data, error } = await supabase
@@ -247,16 +249,4 @@ export async function fetchUltimaData(): Promise<string | null> {
 
     if (error || !data || data.length === 0) return null;
     return (data[0] as { work_date: string }).work_date;
-}
-
-/** Lista de chamada e presença de uma semana (segunda a domingo). Null se a consulta falhar. */
-export async function fetchAttendanceWeek(weekStart: string): Promise<AttendanceWeekRow[] | null> {
-    const { data, error } = await supabase
-        .from('ESTOQUE_employee_attendance')
-        .select('employee_id, work_date, confirmed, frango, boi, present_frango, present_boi')
-        .gte('work_date', weekStart)
-        .lte('work_date', addDays(weekStart, 6));
-
-    if (error) return null;
-    return (data ?? []) as AttendanceWeekRow[];
 }

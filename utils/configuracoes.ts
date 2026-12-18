@@ -11,6 +11,8 @@ export interface Configuracoes {
   empresas: string[];
   bancos: string[];
   diasVenceEmBreve: number;
+  diariaFrango: number;
+  diariaBoi: number;
   descontoFrango: number;
   acrescimoFreteKg: number;
   empresa: DadosEmpresa;
@@ -26,6 +28,8 @@ const CHAVES: Record<keyof Configuracoes, string> = {
   empresas: 'empresas',
   bancos: 'bancos',
   diasVenceEmBreve: 'dias_vence_em_breve',
+  diariaFrango: 'diaria_frango',
+  diariaBoi: 'diaria_boi',
   descontoFrango: 'desconto_frango',
   acrescimoFreteKg: 'acrescimo_frete_kg',
   empresa: 'empresa',
@@ -49,18 +53,23 @@ export function montarConfiguracoes(linhas: LinhaConfiguracao[]): Configuracoes 
   const empresas = porChave.get(CHAVES.empresas);
   const bancos = porChave.get(CHAVES.bancos);
   const dias = porChave.get(CHAVES.diasVenceEmBreve);
+  const diariaFrango = porChave.get(CHAVES.diariaFrango);
+  const diariaBoi = porChave.get(CHAVES.diariaBoi);
   const desconto = porChave.get(CHAVES.descontoFrango);
   const acrescimo = porChave.get(CHAVES.acrescimoFreteKg);
   const empresa = porChave.get(CHAVES.empresa);
 
   if (!ehListaDeTextos(empresas) || !ehListaDeTextos(bancos)) return null;
-  if (!ehNumero(dias) || !ehNumero(desconto) || !ehNumero(acrescimo)) return null;
+  if (!ehNumero(dias) || !ehNumero(diariaFrango) || !ehNumero(diariaBoi)) return null;
+  if (!ehNumero(desconto) || !ehNumero(acrescimo)) return null;
   if (!ehDadosEmpresa(empresa)) return null;
 
   return {
     empresas,
     bancos,
     diasVenceEmBreve: dias,
+    diariaFrango,
+    diariaBoi,
     descontoFrango: desconto,
     acrescimoFreteKg: acrescimo,
     // Configurações antigas não têm cabeçalho nem cidade: começam vazias.
@@ -79,6 +88,8 @@ export function paraLinhasConfiguracoes(config: Configuracoes): LinhaConfiguraca
     { chave: CHAVES.empresas, valor: config.empresas },
     { chave: CHAVES.bancos, valor: config.bancos },
     { chave: CHAVES.diasVenceEmBreve, valor: config.diasVenceEmBreve },
+    { chave: CHAVES.diariaFrango, valor: config.diariaFrango },
+    { chave: CHAVES.diariaBoi, valor: config.diariaBoi },
     { chave: CHAVES.descontoFrango, valor: config.descontoFrango },
     { chave: CHAVES.acrescimoFreteKg, valor: config.acrescimoFreteKg },
     { chave: CHAVES.empresa, valor: config.empresa },

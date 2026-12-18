@@ -7,11 +7,8 @@
 .fieldLabel { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
 .dateInput { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-weight: 700; box-sizing: border-box; }
 .dateInput:focus { outline: none; border-color: #3b82f6; background: white; }
-.diariaGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.diariaField { display: flex; flex-direction: column; gap: 6px; }
 .diariaInput { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-weight: 700; box-sizing: border-box; }
 .diariaInput:focus { outline: none; border-color: #3b82f6; background: white; }
-.diariaError { color: #dc2626; font-size: 11px; font-weight: 600; }
 .summaryBox { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #f1f5f9; }
 .summaryRow { display: flex; justify-content: space-between; font-size: 13px; color: #334155; font-weight: 600; }
 .summaryRow strong { color: #0f172a; }
@@ -127,7 +124,7 @@
     .printTable { width: 100%; border-collapse: collapse; font-size: 15px; }
     .printTable th, .printTable td { border: 1px solid #000; padding: 2px 6px; text-align: left; }
     .printTable th { font-size: 12px; }
-    .printTable td { height: 7.8mm; }
+    .printTable td { height: 6.8mm; }
     .printTable th:first-child, .printTable td:first-child { width: 40px; }
     .printCol { width: 22%; }
     .printReport { font-size: 10px; }
@@ -139,11 +136,6 @@
     .printReport th:nth-child(4), .printReport td:nth-child(4) { width: 18%; }
     .printReport th:nth-child(6), .printReport td:nth-child(6) { width: 14%; }
     .printReport th:nth-child(7), .printReport td:nth-child(7) { width: 14%; }
-    .printCentro { text-align: center; }
-    /* Lista semanal: Nome, sete dias e total de dias. */
-    .printWeek th:nth-child(2), .printWeek td:nth-child(2) { width: 26%; }
-    .printWeek th:nth-child(n+3):nth-child(-n+9), .printWeek td:nth-child(n+3):nth-child(-n+9) { width: 8.5%; }
-    .printWeek th:nth-child(10), .printWeek td:nth-child(10) { width: 8%; }
 }
 
 @media print {
