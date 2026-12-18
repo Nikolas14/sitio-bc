@@ -21,6 +21,8 @@ interface Rascunho {
     empresas: string[];
     bancos: string[];
     dias: string;
+    diariaFrango: string;
+    diariaBoi: string;
     desconto: string;
     acrescimo: string;
     empresaNome: string;
@@ -34,6 +36,12 @@ const formatarNumero = (numero: number) => String(numero).replace('.', ',');
 // Converte o que está nos campos em configurações. Devolve a mensagem de erro se algum campo estiver inválido.
 function rascunhoParaConfig(rascunho: Rascunho): Configuracoes | string {
     if (!/^\d+$/.test(rascunho.dias.trim())) return 'Dias de "vence em breve" deve ser um número inteiro.';
+
+    const diariaFrango = parseValor(rascunho.diariaFrango);
+    if (typeof diariaFrango !== 'number') return 'Diária do frango inválida.';
+
+    const diariaBoi = parseValor(rascunho.diariaBoi);
+    if (typeof diariaBoi !== 'number') return 'Diária do boi inválida.';
 
     const desconto = parseValor(rascunho.desconto);
     if (typeof desconto !== 'number') return 'Desconto do frango inválido.';
@@ -51,6 +59,8 @@ function rascunhoParaConfig(rascunho: Rascunho): Configuracoes | string {
         empresas: rascunho.empresas,
         bancos: rascunho.bancos,
         diasVenceEmBreve: Number(rascunho.dias.trim()),
+        diariaFrango,
+        diariaBoi,
         descontoFrango: desconto,
         acrescimoFreteKg: acrescimo,
         empresa: {
@@ -131,6 +141,8 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
         empresas: config.empresas,
         bancos: config.bancos,
         dias: String(config.diasVenceEmBreve),
+        diariaFrango: formatarNumero(config.diariaFrango),
+        diariaBoi: formatarNumero(config.diariaBoi),
         desconto: formatarNumero(config.descontoFrango),
         acrescimo: formatarNumero(config.acrescimoFreteKg),
         empresaNome: config.empresa.nome,
@@ -199,6 +211,28 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
 
                         <section className={styles.secao}>
                             <h2>Funcionários</h2>
+                            <div className={styles.campo}>
+                                <label className={styles.label} htmlFor="diaria-frango">DIÁRIA DO FRANGO (R$)</label>
+                                <input
+                                    id="diaria-frango"
+                                    className={styles.input}
+                                    inputMode="decimal"
+                                    value={rascunho.diariaFrango}
+                                    onChange={(event) => atualizar({ diariaFrango: event.target.value })}
+                                />
+                                <p className={styles.dica}>Valor pago a quem está presente no abate de frango.</p>
+                            </div>
+                            <div className={styles.campo}>
+                                <label className={styles.label} htmlFor="diaria-boi">DIÁRIA DO BOI (R$)</label>
+                                <input
+                                    id="diaria-boi"
+                                    className={styles.input}
+                                    inputMode="decimal"
+                                    value={rascunho.diariaBoi}
+                                    onChange={(event) => atualizar({ diariaBoi: event.target.value })}
+                                />
+                                <p className={styles.dica}>Valor pago a quem está presente no abate de boi.</p>
+                            </div>
                             <div className={styles.campo}>
                                 <label className={styles.label} htmlFor="desconto-frango">DESCONTO DE QUEM RECEBEU FRANGO (R$)</label>
                                 <input

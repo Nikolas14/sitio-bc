@@ -6,10 +6,24 @@ const linhasBase = (empresa: unknown): LinhaConfiguracao[] => [
   { chave: 'empresas', valor: [] },
   { chave: 'bancos', valor: [] },
   { chave: 'dias_vence_em_breve', valor: 5 },
+  { chave: 'diaria_frango', valor: 150 },
+  { chave: 'diaria_boi', valor: 200 },
   { chave: 'desconto_frango', valor: 10 },
   { chave: 'acrescimo_frete_kg', valor: 0.5 },
   { chave: 'empresa', valor: empresa },
 ];
+
+test('diárias de frango e boi vêm das configurações', () => {
+  const config = montarConfiguracoes(linhasBase({ nome: 'LOJA', cnpj: '1' }));
+  assert.ok(config);
+  assert.equal(config.diariaFrango, 150);
+  assert.equal(config.diariaBoi, 200);
+});
+
+test('sem a diária do boi no banco, a configuração é inválida', () => {
+  const semBoi = linhasBase({ nome: 'LOJA', cnpj: '1' }).filter((linha) => linha.chave !== 'diaria_boi');
+  assert.equal(montarConfiguracoes(semBoi), null);
+});
 
 test('empresa sem cabeçalho nem cidade (configuração antiga) carrega com campos vazios', () => {
   const config = montarConfiguracoes(linhasBase({ nome: 'LOJA', cnpj: '1' }));
