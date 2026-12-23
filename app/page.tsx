@@ -25,7 +25,8 @@ import {
   Box,
   Contact,
   IdCard,
-  Plane
+  Plane,
+  ArrowDownToLine
 } from 'lucide-react'; // Instale: npm install lucide-react
 import { TELAS } from '@/utils/telas';
 import { useUsuario } from '@/hooks/useUsuario';
@@ -53,6 +54,7 @@ const ICONES: Record<TelaChave, ReactNode> = {
   lista_preco: <Tags size={24} />,
   conferencia: <ScanBarcode size={24} />,
   historico: <History size={24} />,
+  entradas: <ArrowDownToLine size={24} />,
   cadastro_produto: <Box size={24} />,
   cadastro_cliente: <Contact size={24} />,
   cadastro_funcionarios: <IdCard size={24} />,

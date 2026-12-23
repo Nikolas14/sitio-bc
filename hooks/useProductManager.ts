@@ -3,6 +3,8 @@ import { supabase } from '@/api/supabase';
 import { IProduct } from '@/types';
 import { useUsuario } from '@/hooks/useUsuario';
 
+// Valor do filtro para produtos sem grupo (group vazio)
+export const SEM_GRUPO = '__SEM_GRUPO__';
 
 export function useProductManager() {
     const { podeExcluir } = useUsuario();
@@ -10,6 +12,7 @@ export function useProductManager() {
     const [selectedId, setSelectedId] = useState<number | 'new' | null>(null);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [groupFilter, setGroupFilter] = useState(''); // '' = todos os grupos
     const [error, setError] = useState<string | null>(null);
 
     const [formData, setFormData] = useState({
@@ -19,7 +22,8 @@ export function useProductManager() {
         price: '',
         weightAlt: '',
         group: '',
-        onList: true
+        onList: true,
+        ativo: true
     });
 
     const fetchProducts = async () => {
@@ -47,7 +51,7 @@ export function useProductManager() {
     const handleSelect = (prod: IProduct | 'new') => {
         if (prod === 'new') {
             setSelectedId('new');
-            setFormData({ id: '', name: '', type: '', price: '', weightAlt: '', group: '', onList: true });
+            setFormData({ id: '', name: '', type: '', price: '', weightAlt: '', group: '', onList: true, ativo: true });
         } else {
             setSelectedId(prod.id);
             setFormData({
@@ -57,7 +61,8 @@ export function useProductManager() {
                 price: prod.price?.toString() || '',
                 weightAlt: prod.weightAlt?.toString() || '',
                 group: prod.group || '',
-                onList: prod.onList ?? true
+                onList: prod.onList ?? true,
+                ativo: prod.ativo ?? true
             });
         }
     };
@@ -73,6 +78,7 @@ export function useProductManager() {
             weightAlt: number;
             group: string;
             onList: boolean;
+            ativo: boolean;
             id?: number;
         }
 
@@ -83,6 +89,7 @@ export function useProductManager() {
             weightAlt: parseFloat(formData.weightAlt) || 0,
             group: formData.group.toUpperCase().trim(),
             onList: formData.onList,
+            ativo: formData.ativo,
         };
 
         let error;
@@ -114,7 +121,7 @@ export function useProductManager() {
             setLoading(true);
             const { error } = await supabase.from('ESTOQUE_product').delete().eq('id', selectedId);
             if (error) {
-                setError("O produto pode estar vinculado a movimentações.");
+                setError("Não é possível excluir: o produto já tem movimentações ou projeções. Desmarque 'Ativo' para tirá-lo das telas de estoque, conferência e relatórios.");
                 setLoading(false);
                 return false;
             }
@@ -129,12 +136,22 @@ export function useProductManager() {
         return false;
     };
 
+    const groups = useMemo(() => {
+        return Array.from(new Set(products.map(p => p.group).filter((g): g is string => !!g))).sort();
+    }, [products]);
+
     const filteredProducts = useMemo(() => {
-        return products.filter(p =>
-            p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-            p.id.toString().includes(searchTerm)
-        );
-    }, [products, searchTerm]);
+        return products.filter(p => {
+            const matchBusca = p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                p.id.toString().includes(searchTerm);
+            const matchGrupo = groupFilter === ''
+                ? true
+                : groupFilter === SEM_GRUPO
+                    ? !p.group
+                    : p.group === groupFilter;
+            return matchBusca && matchGrupo;
+        });
+    }, [products, searchTerm, groupFilter]);
 
     return {
         podeExcluir,
@@ -142,6 +159,9 @@ export function useProductManager() {
         error,
         searchTerm,
         setSearchTerm,
+        groupFilter,
+        setGroupFilter,
+        groups,
         filteredProducts,
         selectedId,
         setSelectedId,

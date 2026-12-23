@@ -20,6 +20,7 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 interface Rascunho {
     empresas: string[];
     bancos: string[];
+    tiposEntrada: string[];
     dias: string;
     diariaFrango: string;
     diariaBoi: string;
@@ -58,6 +59,7 @@ function rascunhoParaConfig(rascunho: Rascunho): Configuracoes | string {
     return {
         empresas: rascunho.empresas,
         bancos: rascunho.bancos,
+        tiposEntrada: rascunho.tiposEntrada,
         diasVenceEmBreve: Number(rascunho.dias.trim()),
         diariaFrango,
         diariaBoi,
@@ -140,6 +142,7 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
     const [rascunho, setRascunho] = useState<Rascunho>({
         empresas: config.empresas,
         bancos: config.bancos,
+        tiposEntrada: config.tiposEntrada,
         dias: String(config.diasVenceEmBreve),
         diariaFrango: formatarNumero(config.diariaFrango),
         diariaBoi: formatarNumero(config.diariaBoi),
@@ -181,6 +184,17 @@ function FormConfiguracoes({ config, aba }: { config: Configuracoes; aba: Aba })
                 <fieldset disabled={!podeExcluir} style={{ display: 'contents', border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 {aba === 'sistema' ? (
                     <>
+                        <section className={styles.secao}>
+                            <h2>Entradas</h2>
+                            <p>Tipos que aparecem no campo de tipo da tela de entrada. O tipo escolhido vai no nome da entrada, depois da referência.</p>
+                            <EditorLista
+                                titulo="Tipos de entrada"
+                                placeholder="Ex: ABATE, COMPRA"
+                                itens={rascunho.tiposEntrada}
+                                onChange={(tiposEntrada) => atualizar({ tiposEntrada })}
+                            />
+                        </section>
+
                         <section className={styles.secao}>
                             <h2>Boletos</h2>
                             <p>Listas que aparecem nos campos de empresa e de banco do pagamento.</p>

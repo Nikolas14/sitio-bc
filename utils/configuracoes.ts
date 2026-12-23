@@ -10,6 +10,7 @@ export interface DadosEmpresa {
 export interface Configuracoes {
   empresas: string[];
   bancos: string[];
+  tiposEntrada: string[]; // tipos da entrada de carga, escolhidos na tela de entrada; [] = nenhum cadastrado
   diasVenceEmBreve: number;
   diariaFrango: number;
   diariaBoi: number;
@@ -27,6 +28,7 @@ export interface LinhaConfiguracao {
 const CHAVES: Record<keyof Configuracoes, string> = {
   empresas: 'empresas',
   bancos: 'bancos',
+  tiposEntrada: 'tipos_entrada',
   diasVenceEmBreve: 'dias_vence_em_breve',
   diariaFrango: 'diaria_frango',
   diariaBoi: 'diaria_boi',
@@ -52,6 +54,7 @@ export function montarConfiguracoes(linhas: LinhaConfiguracao[]): Configuracoes 
 
   const empresas = porChave.get(CHAVES.empresas);
   const bancos = porChave.get(CHAVES.bancos);
+  const tiposEntrada = porChave.get(CHAVES.tiposEntrada);
   const dias = porChave.get(CHAVES.diasVenceEmBreve);
   const diariaFrango = porChave.get(CHAVES.diariaFrango);
   const diariaBoi = porChave.get(CHAVES.diariaBoi);
@@ -59,7 +62,7 @@ export function montarConfiguracoes(linhas: LinhaConfiguracao[]): Configuracoes 
   const acrescimo = porChave.get(CHAVES.acrescimoFreteKg);
   const empresa = porChave.get(CHAVES.empresa);
 
-  if (!ehListaDeTextos(empresas) || !ehListaDeTextos(bancos)) return null;
+  if (!ehListaDeTextos(empresas) || !ehListaDeTextos(bancos) || !ehListaDeTextos(tiposEntrada)) return null;
   if (!ehNumero(dias) || !ehNumero(diariaFrango) || !ehNumero(diariaBoi)) return null;
   if (!ehNumero(desconto) || !ehNumero(acrescimo)) return null;
   if (!ehDadosEmpresa(empresa)) return null;
@@ -67,6 +70,7 @@ export function montarConfiguracoes(linhas: LinhaConfiguracao[]): Configuracoes 
   return {
     empresas,
     bancos,
+    tiposEntrada,
     diasVenceEmBreve: dias,
     diariaFrango,
     diariaBoi,
@@ -87,6 +91,7 @@ export function paraLinhasConfiguracoes(config: Configuracoes): LinhaConfiguraca
   return [
     { chave: CHAVES.empresas, valor: config.empresas },
     { chave: CHAVES.bancos, valor: config.bancos },
+    { chave: CHAVES.tiposEntrada, valor: config.tiposEntrada },
     { chave: CHAVES.diasVenceEmBreve, valor: config.diasVenceEmBreve },
     { chave: CHAVES.diariaFrango, valor: config.diariaFrango },
     { chave: CHAVES.diariaBoi, valor: config.diariaBoi },

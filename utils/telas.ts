@@ -21,6 +21,7 @@ export const TELAS: { chave: TelaChave; titulo: string; secao: string; rotas: st
   { chave: 'lista_preco', titulo: 'Catálogo de Preços', secao: 'Catálogo e planejamento', rotas: ['/lista_preco'] },
   { chave: 'conferencia', titulo: 'Conferência', secao: 'Catálogo e planejamento', rotas: ['/estoque/conferencia'] },
   { chave: 'historico', titulo: 'Histórico', secao: 'Catálogo e planejamento', rotas: ['/transacoes'] },
+  { chave: 'entradas', titulo: 'Entradas', secao: 'Catálogo e planejamento', rotas: ['/cobranca/entrada'] },
   { chave: 'cadastro_produto', titulo: 'Produtos', secao: 'Cadastros', rotas: ['/cadastro/produto'] },
   { chave: 'cadastro_cliente', titulo: 'Clientes', secao: 'Cadastros', rotas: ['/cadastro/cliente'] },
   { chave: 'cadastro_funcionarios', titulo: 'Funcionários', secao: 'Cadastros', rotas: ['/cadastro/funcionarios'] },

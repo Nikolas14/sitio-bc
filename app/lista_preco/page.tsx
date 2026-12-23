@@ -81,6 +81,7 @@ export default function CatalogoEstoque() {
             is_available
           )
         `)
+        .eq('ativo', true)
         .order('name', { ascending: true });
 
       if (error) {

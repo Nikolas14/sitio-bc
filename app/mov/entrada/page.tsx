@@ -3,6 +3,7 @@
 import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { supabase } from '@/api/supabase';
 import { useInventory } from '@/hooks/useInventory';
+import { useConfiguracoes } from '@/hooks/useConfiguracoes';
 import { parseScaleBarcode } from '@/utils/barcodeParser';
 import type { CartItem } from '../../../components/InventoryCart/InventoryCart';
 
@@ -17,9 +18,12 @@ import styles from './page.module.css';
 
 export default function EntradaSimplificadaPage() {
   const { products } = useInventory();
+  const { config } = useConfiguracoes();
   const toast = useToast();
 
+  const tiposEntrada = config?.tiposEntrada ?? [];
   const [customer, setCustomer] = useState('');
+  const [tipo, setTipo] = useState('');
   const [items, setItems] = useState<CartItem[]>([]);
   const [barcode, setBarcode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,7 +46,8 @@ export default function EntradaSimplificadaPage() {
         .from('ESTOQUE_transaction')
         .insert([{
           type: 'IN',
-          customer_vendor: customer || 'ENTRADA_AVULSA',
+          // Referência e tipo juntos, como na venda: "REFERÊNCIA · TIPO"
+          customer_vendor: [customer.trim(), tipo].filter(Boolean).join(' · ') || 'ENTRADA_AVULSA',
           total_price: financial.totalFinal,
           total_kg: financial.totalKg,
           discount_percent: 0,
@@ -70,6 +75,7 @@ export default function EntradaSimplificadaPage() {
       toast.success("Entrada enviada com sucesso!");
       setItems([]);
       setCustomer('');
+      setTipo('');
       inputRef.current?.focus();
 
     } catch (err: unknown) {
@@ -79,7 +85,7 @@ export default function EntradaSimplificadaPage() {
     } finally {
       setLoading(false);
     }
-  }, [items, customer, financial, toast]);
+  }, [items, customer, tipo, financial, toast]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -138,6 +144,24 @@ export default function EntradaSimplificadaPage() {
             setValor={setCustomer}
             placeholder="Ex: 50 Bois / 600 frangos"
           />
+
+          <div>
+            <label className={styles.label} htmlFor="tipo-entrada">TIPO</label>
+            <select
+              id="tipo-entrada"
+              className={styles.select}
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value)}
+              disabled={tiposEntrada.length === 0}
+            >
+              <option value="">
+                {tiposEntrada.length === 0 ? 'Cadastre tipos em Configurações' : 'Sem tipo'}
+              </option>
+              {tiposEntrada.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
 
           <div className={`${styles.scannerContainer} ${lastError ? styles.hasError : ''}`}>
             <BarcodeScanner
