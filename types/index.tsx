@@ -6,6 +6,8 @@ export interface IProduct {
   current_stock: number;
   price: number;
   weightAlt?: number;
+  group?: string;
+  onList?: boolean;
 }
 
 export interface ICustomer {

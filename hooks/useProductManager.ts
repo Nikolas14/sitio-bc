@@ -17,7 +17,9 @@ export function useProductManager() {
         name: '',
         type: '',
         price: '',
-        weightAlt: ''
+        weightAlt: '',
+        group: '',
+        onList: true
     });
 
     const fetchProducts = async () => {
@@ -45,7 +47,7 @@ export function useProductManager() {
     const handleSelect = (prod: IProduct | 'new') => {
         if (prod === 'new') {
             setSelectedId('new');
-            setFormData({ id: '', name: '', type: '', price: '', weightAlt: '' });
+            setFormData({ id: '', name: '', type: '', price: '', weightAlt: '', group: '', onList: true });
         } else {
             setSelectedId(prod.id);
             setFormData({
@@ -53,7 +55,9 @@ export function useProductManager() {
                 name: prod.name,
                 type: prod.type || '',
                 price: prod.price?.toString() || '',
-                weightAlt: prod.weightAlt?.toString() || ''
+                weightAlt: prod.weightAlt?.toString() || '',
+                group: prod.group || '',
+                onList: prod.onList ?? true
             });
         }
     };
@@ -67,6 +71,8 @@ export function useProductManager() {
             type: string;
             price: number;
             weightAlt: number;
+            group: string;
+            onList: boolean;
             id?: number;
         }
 
@@ -75,6 +81,8 @@ export function useProductManager() {
             type: formData.type,
             price: parseFloat(formData.price) || 0,
             weightAlt: parseFloat(formData.weightAlt) || 0,
+            group: formData.group.toUpperCase().trim(),
+            onList: formData.onList,
         };
 
         let error;
