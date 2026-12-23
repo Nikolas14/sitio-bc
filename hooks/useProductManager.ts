@@ -3,6 +3,8 @@ import { supabase } from '@/api/supabase';
 import { IProduct } from '@/types';
 import { useUsuario } from '@/hooks/useUsuario';
 
+// Valor do filtro para produtos sem grupo (group vazio)
+export const SEM_GRUPO = '__SEM_GRUPO__';
 
 export function useProductManager() {
     const { podeExcluir } = useUsuario();
@@ -10,6 +12,7 @@ export function useProductManager() {
     const [selectedId, setSelectedId] = useState<number | 'new' | null>(null);
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [groupFilter, setGroupFilter] = useState(''); // '' = todos os grupos
     const [error, setError] = useState<string | null>(null);
 
     const [formData, setFormData] = useState({
@@ -133,12 +136,22 @@ export function useProductManager() {
         return false;
     };
 
+    const groups = useMemo(() => {
+        return Array.from(new Set(products.map(p => p.group).filter((g): g is string => !!g))).sort();
+    }, [products]);
+
     const filteredProducts = useMemo(() => {
-        return products.filter(p =>
-            p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-            p.id.toString().includes(searchTerm)
-        );
-    }, [products, searchTerm]);
+        return products.filter(p => {
+            const matchBusca = p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                p.id.toString().includes(searchTerm);
+            const matchGrupo = groupFilter === ''
+                ? true
+                : groupFilter === SEM_GRUPO
+                    ? !p.group
+                    : p.group === groupFilter;
+            return matchBusca && matchGrupo;
+        });
+    }, [products, searchTerm, groupFilter]);
 
     return {
         podeExcluir,
@@ -146,6 +159,9 @@ export function useProductManager() {
         error,
         searchTerm,
         setSearchTerm,
+        groupFilter,
+        setGroupFilter,
+        groups,
         filteredProducts,
         selectedId,
         setSelectedId,

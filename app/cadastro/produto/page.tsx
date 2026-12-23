@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import styles from './page.module.css';
 import HeaderInput from '@/components/HeaderInput/HeaderInput';
-import { useProductManager } from '@/hooks/useProductManager';
+import { useProductManager, SEM_GRUPO } from '@/hooks/useProductManager';
 import { PageLayout, Sidebar, Main } from '@/components/PageLayout/PageLayout';
 import { useToast } from '@/components/Toast/Toast';
 
@@ -13,6 +13,7 @@ export default function GerenciadorProdutos() {
     const {
         podeExcluir,
         loading, error, searchTerm, setSearchTerm, filteredProducts,
+        groupFilter, setGroupFilter, groups,
         selectedId, setSelectedId, formData, setFormData,
         handleSelect, handleSave, handleDelete
     } = useProductManager();
@@ -48,6 +49,18 @@ export default function GerenciadorProdutos() {
                         labelDescricao='Pesquise um produto:'
                         placeholder='Digite um Id ou nome.'
                     />
+                    <select
+                        className={`${styles.select} ${styles.groupFilter}`}
+                        value={groupFilter}
+                        onChange={(e) => setGroupFilter(e.target.value)}
+                        aria-label='Filtrar por grupo'
+                    >
+                        <option value="">Todos os grupos</option>
+                        <option value={SEM_GRUPO}>Sem grupo</option>
+                        {groups.map(g => (
+                            <option key={g} value={g}>{g}</option>
+                        ))}
+                    </select>
                 </div>
 
                 <nav className={styles.productList}>
@@ -98,6 +111,17 @@ export default function GerenciadorProdutos() {
                                 {selectedId !== 'new' && <small>O ID não pode ser editado.</small>}
                             </div>
 
+                            <div className={styles.checks}>
+                                <label>
+                                    <input type="checkbox" checked={formData.onList} onChange={(e) => setFormData({ ...formData, onList: e.target.checked })} />
+                                    Na lista de venda
+                                </label>
+                                <label>
+                                    <input type="checkbox" checked={formData.ativo} onChange={(e) => setFormData({ ...formData, ativo: e.target.checked })} />
+                                    Ativo (aparece em estoque, conferência e relatórios)
+                                </label>
+                            </div>
+
                             <div className={styles.full}>
                                 <label className={styles.label}>NOME DO PRODUTO</label>
                                 <input required className={styles.input} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
@@ -124,28 +148,14 @@ export default function GerenciadorProdutos() {
                                 <input type="number" step="0.01" className={styles.input} value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} />
                             </div>
 
-                            <div className={styles.full}>
-                                <label className={styles.label}>PESO MÉDIO / REF (KG)</label>
-                                <input type="number" step="0.001" className={styles.input} value={formData.weightAlt} onChange={(e) => setFormData({ ...formData, weightAlt: e.target.value })} />
-                            </div>
-
                             <div>
                                 <label className={styles.label}>GRUPO</label>
                                 <input className={styles.input} placeholder="Vazio = sem grupo" value={formData.group} onChange={(e) => setFormData({ ...formData, group: e.target.value })} />
                             </div>
 
-                            <div className={styles.checkRow}>
-                                <label>
-                                    <input type="checkbox" checked={formData.onList} onChange={(e) => setFormData({ ...formData, onList: e.target.checked })} />
-                                    Na lista de venda
-                                </label>
-                            </div>
-
-                            <div className={styles.checkRow}>
-                                <label>
-                                    <input type="checkbox" checked={formData.ativo} onChange={(e) => setFormData({ ...formData, ativo: e.target.checked })} />
-                                    Ativo (aparece em estoque, conferência e relatórios)
-                                </label>
+                            <div>
+                                <label className={styles.label}>PESO MÉDIO / REF (KG)</label>
+                                <input type="number" step="0.001" className={styles.input} value={formData.weightAlt} onChange={(e) => setFormData({ ...formData, weightAlt: e.target.value })} />
                             </div>
                         </div>
 
