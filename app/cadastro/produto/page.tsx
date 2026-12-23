@@ -134,6 +134,18 @@ export default function GerenciadorProdutos() {
                                 <label className={styles.label}>PESO MÉDIO / REF (KG)</label>
                                 <input type="number" step="0.001" className={styles.input} value={formData.weightAlt} onChange={(e) => setFormData({ ...formData, weightAlt: e.target.value })} />
                             </div>
+
+                            <div>
+                                <label className={styles.label}>GRUPO</label>
+                                <input className={styles.input} placeholder="Vazio = sem grupo" value={formData.group} onChange={(e) => setFormData({ ...formData, group: e.target.value })} />
+                            </div>
+
+                            <div className={styles.checkRow}>
+                                <label>
+                                    <input type="checkbox" checked={formData.onList} onChange={(e) => setFormData({ ...formData, onList: e.target.checked })} />
+                                    Na lista de venda
+                                </label>
+                            </div>
                         </div>
 
                         <div className={styles.formActions}>
