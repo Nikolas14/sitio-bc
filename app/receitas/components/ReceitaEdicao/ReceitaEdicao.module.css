@@ -1,0 +1,15 @@
+/* Estado de carregamento da edição de receita (antes do formulário abrir). */
+
+.status {
+  text-align: center;
+  padding: 40px 20px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.statusErro {
+  color: #b91c1c;
+}

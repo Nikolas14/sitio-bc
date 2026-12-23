@@ -1,0 +1,171 @@
+/* Calculadora de receita (centro da página /receitas). */
+
+.calc {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 760px;
+  width: 100%;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.editarBtn,
+.imprimirBtn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.editarBtn {
+  background: white;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.imprimirBtn {
+  background: #0f172a;
+  color: white;
+  border: 1px solid #0f172a;
+}
+
+.imprimirBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Só aparece na impressão. */
+.soImpressao {
+  display: none;
+}
+
+@media print {
+  .calc {
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    gap: 12px;
+  }
+
+  .noPrint {
+    display: none !important;
+  }
+
+  .soImpressao {
+    display: block;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .tabela th,
+  .tabela td {
+    border-bottom: 1px solid #000;
+    color: #000;
+  }
+}
+
+.head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.kgCampo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 220px;
+}
+
+.kgCampo span {
+  font-size: 10px;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.kgCampo input {
+  padding: 12px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 800;
+  font-family: monospace;
+  outline: none;
+}
+
+.kgCampo input:focus {
+  border-color: #3b82f6;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 18px;
+}
+
+.tabela th,
+.tabela td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+}
+
+.tabela th {
+  font-size: 10px;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.tabela td {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.direita {
+  text-align: right !important;
+  font-family: monospace;
+}
+
+.status {
+  text-align: center;
+  padding: 32px 20px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.statusErro {
+  color: #b91c1c;
+}
