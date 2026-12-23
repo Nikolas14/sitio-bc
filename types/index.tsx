@@ -8,6 +8,7 @@ export interface IProduct {
   weightAlt?: number;
   group?: string;
   onList?: boolean;
+  ativo?: boolean;
 }
 
 export interface ICustomer {

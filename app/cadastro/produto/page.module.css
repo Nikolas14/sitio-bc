@@ -144,6 +144,17 @@
     padding-bottom: 12px;
 }
 
+.badgeInativo {
+    margin-left: 8px;
+    font-size: 9px;
+    font-weight: 800;
+    color: #b91c1c;
+    background: #fee2e2;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+}
+
 .checkRow label {
     display: flex;
     align-items: center;

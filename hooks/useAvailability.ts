@@ -29,7 +29,8 @@ export function useAvailability() {
     // Busca 2: Categorias da Tabela de Produtos
     const { data: productResult } = await supabase
       .from('ESTOQUE_product')
-      .select('type');
+      .select('type')
+      .eq('ativo', true);
 
     if (viewResult) setData(viewResult as AvailabilityRow[]);
 
@@ -50,7 +51,7 @@ export function useAvailability() {
       .order('saldo_previsto', { ascending: true })
       .then(({ data: viewResult }) => {
         if (viewResult) setData(viewResult as AvailabilityRow[]);
-        return supabase.from('ESTOQUE_product').select('type');
+        return supabase.from('ESTOQUE_product').select('type').eq('ativo', true);
       })
       .then(({ data: productResult }) => {
         if (productResult) {

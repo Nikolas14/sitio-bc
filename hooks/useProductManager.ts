@@ -19,7 +19,8 @@ export function useProductManager() {
         price: '',
         weightAlt: '',
         group: '',
-        onList: true
+        onList: true,
+        ativo: true
     });
 
     const fetchProducts = async () => {
@@ -47,7 +48,7 @@ export function useProductManager() {
     const handleSelect = (prod: IProduct | 'new') => {
         if (prod === 'new') {
             setSelectedId('new');
-            setFormData({ id: '', name: '', type: '', price: '', weightAlt: '', group: '', onList: true });
+            setFormData({ id: '', name: '', type: '', price: '', weightAlt: '', group: '', onList: true, ativo: true });
         } else {
             setSelectedId(prod.id);
             setFormData({
@@ -57,7 +58,8 @@ export function useProductManager() {
                 price: prod.price?.toString() || '',
                 weightAlt: prod.weightAlt?.toString() || '',
                 group: prod.group || '',
-                onList: prod.onList ?? true
+                onList: prod.onList ?? true,
+                ativo: prod.ativo ?? true
             });
         }
     };
@@ -73,6 +75,7 @@ export function useProductManager() {
             weightAlt: number;
             group: string;
             onList: boolean;
+            ativo: boolean;
             id?: number;
         }
 
@@ -83,6 +86,7 @@ export function useProductManager() {
             weightAlt: parseFloat(formData.weightAlt) || 0,
             group: formData.group.toUpperCase().trim(),
             onList: formData.onList,
+            ativo: formData.ativo,
         };
 
         let error;
@@ -114,7 +118,7 @@ export function useProductManager() {
             setLoading(true);
             const { error } = await supabase.from('ESTOQUE_product').delete().eq('id', selectedId);
             if (error) {
-                setError("O produto pode estar vinculado a movimentações.");
+                setError("Não é possível excluir: o produto já tem movimentações ou projeções. Desmarque 'Ativo' para tirá-lo das telas de estoque, conferência e relatórios.");
                 setLoading(false);
                 return false;
             }

@@ -26,8 +26,7 @@ export default function GerenciadorProdutos() {
     const onDelete = async () => {
         const ok = await handleDelete();
         if (ok) toast.success('Produto excluído.');
-        else toast.error(`Erro ao excluir: ${error ?? 'produto pode estar vinculado a movimentações.'}`);
-    };
+        else toast.error(`Erro ao excluir: ${error ?? 'produto pode estar vinculado a movimentações.'}`);    };
 
     if (!podeExcluir) {
         return (
@@ -62,7 +61,10 @@ export default function GerenciadorProdutos() {
                                 <span className={styles.itemType}>{p.type || 'S/ CAT'}</span>
                                 <span className={styles.itemId}>#{p.id}</span>
                             </div>
-                            <span className={styles.itemName}>{p.name}</span>
+                            <span className={styles.itemName}>
+                                {p.name}
+                                {p.ativo === false && <span className={styles.badgeInativo}>INATIVO</span>}
+                            </span>
                         </div>
                     ))}
                 </nav>
@@ -136,6 +138,13 @@ export default function GerenciadorProdutos() {
                                 <label>
                                     <input type="checkbox" checked={formData.onList} onChange={(e) => setFormData({ ...formData, onList: e.target.checked })} />
                                     Na lista de venda
+                                </label>
+                            </div>
+
+                            <div className={styles.checkRow}>
+                                <label>
+                                    <input type="checkbox" checked={formData.ativo} onChange={(e) => setFormData({ ...formData, ativo: e.target.checked })} />
+                                    Ativo (aparece em estoque, conferência e relatórios)
                                 </label>
                             </div>
                         </div>
