@@ -5,6 +5,7 @@ import { montarConfiguracoes, type LinhaConfiguracao } from './configuracoes.ts'
 const linhasBase = (empresa: unknown): LinhaConfiguracao[] => [
   { chave: 'empresas', valor: [] },
   { chave: 'bancos', valor: [] },
+  { chave: 'tipos_entrada', valor: [] },
   { chave: 'dias_vence_em_breve', valor: 5 },
   { chave: 'diaria_frango', valor: 150 },
   { chave: 'diaria_boi', valor: 200 },
@@ -18,6 +19,15 @@ test('diárias de frango e boi vêm das configurações', () => {
   assert.ok(config);
   assert.equal(config.diariaFrango, 150);
   assert.equal(config.diariaBoi, 200);
+});
+
+test('tipos de entrada vêm das configurações', () => {
+  const linhas = linhasBase({ nome: 'LOJA', cnpj: '1' }).map((linha) =>
+    linha.chave === 'tipos_entrada' ? { ...linha, valor: ['ABATE', 'COMPRA'] } : linha,
+  );
+  const config = montarConfiguracoes(linhas);
+  assert.ok(config);
+  assert.deepEqual(config.tiposEntrada, ['ABATE', 'COMPRA']);
 });
 
 test('sem a diária do boi no banco, a configuração é inválida', () => {

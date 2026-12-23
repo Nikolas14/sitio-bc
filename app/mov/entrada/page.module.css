@@ -50,6 +50,21 @@
   letter-spacing: 1px;
 }
 
+.select {
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 14px;
+  color: #1e293b;
+}
+
+.select:disabled {
+  color: #94a3b8;
+}
+
 .weightValue {
   font-size: 32px;
   font-weight: 950;

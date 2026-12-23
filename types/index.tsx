@@ -135,7 +135,7 @@ export type TelaChave =
   | 'func_chamada' | 'func_frequencia' | 'func_historico' | 'func_sorteio'
   | 'saldo' | 'estoque' | 'estoque_detalhado'
   | 'projecao' | 'projecao_lista' | 'projecao_imprimir'
-  | 'configuracoes' | 'lista_preco' | 'conferencia' | 'historico'
+  | 'configuracoes' | 'lista_preco' | 'conferencia' | 'historico' | 'entradas'
   | 'cadastro_produto' | 'cadastro_cliente' | 'cadastro_funcionarios' | 'cadastro_aeroporto';
 
 export interface Usuario {
