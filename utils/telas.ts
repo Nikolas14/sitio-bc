@@ -17,6 +17,7 @@ export const TELAS: { chave: TelaChave; titulo: string; secao: string; rotas: st
   { chave: 'projecao', titulo: 'Nova Projeção', secao: 'Projeções', rotas: ['/projecao', '/pedidos'] },
   { chave: 'projecao_lista', titulo: 'Lista projeção', secao: 'Projeções', rotas: ['/projecao/lista'] },
   { chave: 'projecao_imprimir', titulo: 'Imprimir pedido', secao: 'Projeções', rotas: ['/projecao/imprimir'] },
+  { chave: 'receitas', titulo: 'Receitas', secao: 'Produção', rotas: ['/receitas'] },
   { chave: 'configuracoes', titulo: 'Configurações', secao: 'Sistema', rotas: ['/configuracoes'] },
   { chave: 'lista_preco', titulo: 'Catálogo de Preços', secao: 'Catálogo e planejamento', rotas: ['/lista_preco'] },
   { chave: 'conferencia', titulo: 'Conferência', secao: 'Catálogo e planejamento', rotas: ['/estoque/conferencia'] },

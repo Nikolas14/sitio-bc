@@ -135,7 +135,7 @@ export type TelaChave =
   | 'func_chamada' | 'func_frequencia' | 'func_historico' | 'func_sorteio'
   | 'saldo' | 'estoque' | 'estoque_detalhado'
   | 'projecao' | 'projecao_lista' | 'projecao_imprimir'
-  | 'configuracoes' | 'lista_preco' | 'conferencia' | 'historico' | 'entradas'
+  | 'configuracoes' | 'lista_preco' | 'conferencia' | 'historico' | 'entradas' | 'receitas'
   | 'cadastro_produto' | 'cadastro_cliente' | 'cadastro_funcionarios' | 'cadastro_aeroporto';
 
 export interface Usuario {
@@ -148,5 +148,24 @@ export interface Usuario {
   ativo: boolean;
 }
 
-export const STATUS_COBRANCA = ['PENDENTE', 'ENVIADO', 'COBRADO', 'CONCLUIDO'];
+export interface IReceita {
+  id: string;
+  name: string;
+  notes: string;
+  created_at: string;
+}
+
+export const UNIDADES_RECEITA = ['G', 'KG', 'ML', 'L', 'UN', 'MAÇO'] as const;
+export type UnidadeReceita = (typeof UNIDADES_RECEITA)[number];
+
+export interface IReceitaIngrediente {
+  id: string;
+  recipe_id: string;
+  name: string;
+  quant_per_kg: number;
+  unit: UnidadeReceita;
+  sort_order: number;
+}
+
+export const STATUS_COBRANCA =['PENDENTE', 'ENVIADO', 'COBRADO', 'CONCLUIDO'];
 export const TIPOS_PRODUTOS = ['FRANGO', 'CARNE', 'EMBUTIDOS', 'SORVETE', 'PEIXE', 'OUTROS', 'EXTRA', 'INTERNO', 'ISOPOR'];
